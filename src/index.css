@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #FFFFFF;
+  --color-recessed: #F4F6FA;
+  --color-ink-primary: #0B1220;
+  --color-ink-secondary: #475569;
+  --color-cobalt: #2563EB;
+  --color-green: #10B981;
+  --color-purple: #7C3AED;
+}
+
+:root {
+  --bg-canvas: #FFFFFF;
+  --bg-recessed: #F4F6FA;
+  --text-primary: #0B1220;
+  --text-secondary: #475569;
+
+  --accent-cobalt: #2563EB;
+  --accent-green: #10B981;
+  --accent-purple: #7C3AED;
+
+  --border-hairline: rgba(11, 18, 32, 0.08);
+  --border-specular: rgba(255, 255, 255, 0.85);
+  --grid-line: rgba(11, 18, 32, 0.045);
+  --radius-recessed: 32px;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Lenis smooth-scroll root state */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* 24px Architectural Micro-Grid Overlay */
+.hb-micro-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* GradientMeshSurface variants */
+.hb-mesh-luminous-cobalt {
+  background-color: #1D4ED8;
+  background-image:
+    radial-gradient(circle at 92% 86%, rgba(16, 185, 129, 0.34) 0%, rgba(16, 185, 129, 0) 44%),
+    radial-gradient(circle at 14% 16%, rgba(59, 130, 246, 0.55) 0%, rgba(37, 99, 235, 0) 52%),
+    radial-gradient(circle at 82% 18%, rgba(124, 58, 237, 0.65) 0%, rgba(91, 33, 182, 0) 58%),
+    linear-gradient(135deg, #1D4ED8 0%, #2563EB 46%, #5B21B6 100%);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 24px 50px -16px rgba(29, 78, 216, 0.42);
+}
+
+.hb-mesh-sculpted-light {
+  background-color: #FFFFFF;
+  background-image:
+    radial-gradient(circle at 88% 14%, rgba(241, 245, 249, 0.95) 0%, rgba(241, 245, 249, 0) 52%),
+    radial-gradient(circle at 12% 88%, rgba(241, 245, 249, 0.92) 0%, rgba(241, 245, 249, 0) 50%),
+    linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  border-color: #E2E8F0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 20px 40px -15px rgba(11, 18, 32, 0.06),
+    0 4px 12px -4px rgba(11, 18, 32, 0.03);
+}
+
+/* CellularOrb translucent liquid-glass bubbles */
+.hb-glass-orb-cobalt {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(37, 99, 235, 0.22) 86%,
+    rgba(37, 99, 235, 0.42) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 2px 3px 6px rgba(255, 255, 255, 0.85),
+    inset -3px -4px 10px rgba(37, 99, 235, 0.45),
+    0 14px 28px -8px rgba(37, 99, 235, 0.28);
+}
+
+.hb-glass-orb-green {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(16, 185, 129, 0.22) 86%,
+    rgba(16, 185, 129, 0.42) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 2px 3px 6px rgba(255, 255, 255, 0.85),
+    inset -3px -4px 10px rgba(16, 185, 129, 0.45),
+    0 14px 28px -8px rgba(16, 185, 129, 0.26);
+}
+
+.hb-glass-orb-purple {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(124, 58, 237, 0.22) 86%,
+    rgba(124, 58, 237, 0.42) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 2px 3px 6px rgba(255, 255, 255, 0.85),
+    inset -3px -4px 10px rgba(124, 58, 237, 0.45),
+    0 14px 28px -8px rgba(124, 58, 237, 0.28);
+}
+
+/* GradientPillButton surface + inner top specular highlight */
+.hb-gradient-pill {
+  background-image: linear-gradient(115deg, #2563EB 0%, #7C3AED 54%, #10B981 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 2px rgba(11, 18, 32, 0.18),
+    0 12px 28px -8px rgba(37, 99, 235, 0.45);
+}
+
+/* Pill button continuous gradient sheen */
+@keyframes hb-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  50%, 100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.hb-pill-sheen {
+  animation: hb-sheen-sweep 5.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Hero Right Split-Canvas Diagonal Cobalt-to-Sky-to-Ice-White Panel */
+@layer components {
+  .hb-hero-right-panel {
+    background-color: #2563EB;
+    background-image:
+      radial-gradient(circle at 12% 14%, rgba(29, 78, 216, 0.94) 0%, rgba(37, 99, 235, 0) 58%),
+      radial-gradient(circle at 88% 86%, rgba(219, 234, 254, 0.55) 0%, rgba(147, 197, 253, 0) 52%),
+      linear-gradient(135deg, #1D4ED8 0%, #2563EB 36%, #3B82F6 64%, #7DD3FC 88%, #BFDBFE 100%);
+  }
+}
+
+/* Micro-dot matrix pattern for Hero right panel */
+.hb-dot-matrix {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Glossy 3D blue-indigo sphere gem for the "o" in "Growth." */
+.hb-growth-gem-o {
+  background: radial-gradient(
+    circle at 34% 26%,
+    #EFF6FF 0%,
+    #93C5FD 20%,
+    #3B82F6 50%,
+    #6366F1 78%,
+    #312E81 100%
+  );
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.95),
+    inset -3px -4px 9px rgba(49, 46, 129, 0.48),
+    0 10px 24px -6px rgba(37, 99, 235, 0.52);
+}
+
+/* 3D frosted-glass domed circular icon button for top-right header over blue panel */
+@layer components {
+  .hb-glass-coin-btn {
+    background-color: transparent;
+    background-image:
+      radial-gradient(
+        circle at 30% 24%,
+        rgba(255, 255, 255, 0.56) 0%,
+        rgba(224, 242, 254, 0.32) 48%,
+        rgba(147, 197, 253, 0.16) 100%
+      );
+    border: 1px solid rgba(255, 255, 255, 0.68);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.88),
+      inset 0 -3px 7px rgba(29, 78, 216, 0.24),
+      0 10px 22px -6px rgba(15, 23, 42, 0.2),
+      0 2px 8px rgba(37, 99, 235, 0.22);
+    backdrop-filter: blur(12px);
+  }
+
+  .hb-glass-coin-btn:hover {
+    background-image:
+      radial-gradient(
+        circle at 30% 24%,
+        rgba(255, 255, 255, 0.68) 0%,
+        rgba(224, 242, 254, 0.42) 50%,
+        rgba(147, 197, 253, 0.24) 100%
+      );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-pill-sheen {
+    animation: none;
+    opacity: 0;
+  }
+}
