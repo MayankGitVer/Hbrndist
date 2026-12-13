@@ -18,6 +18,10 @@ test('HERO_SLIDES defines all 4 healthcare professional slides with 3 micro-card
       slide.microCards.map((c) => c.anchor),
       ['left-shoulder', 'upper-chest', 'mid-torso']
     );
+    for (const card of slide.microCards) {
+      assert.ok(card.detailMetric.length > 0);
+      assert.ok(card.detailSummary.length > 0);
+    }
   }
 });
 

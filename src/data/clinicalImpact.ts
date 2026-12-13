@@ -187,3 +187,68 @@ export function easeOutExpoImpact(t: number): number {
   if (t >= 1) return 1;
   return 1 - Math.pow(2, -10 * t);
 }
+
+export interface RoiMilestone {
+  id: 'q1' | 'q2' | 'q3' | 'q4';
+  quarter: string;
+  cx: number;
+  cy: number;
+  roiLabel: string;
+  revenueLabel: string;
+  tooltipLeftPercent: number;
+}
+
+export const ROI_GROWTH_MILESTONES: readonly RoiMilestone[] = [
+  {
+    id: 'q1',
+    quarter: 'Q1',
+    cx: 66,
+    cy: 72,
+    roiLabel: '+142%',
+    revenueLabel: '$3.1M',
+    tooltipLeftPercent: 30,
+  },
+  {
+    id: 'q2',
+    quarter: 'Q2',
+    cx: 102,
+    cy: 82,
+    roiLabel: '+198%',
+    revenueLabel: '$6.4M',
+    tooltipLeftPercent: 47,
+  },
+  {
+    id: 'q3',
+    quarter: 'Q3',
+    cx: 138,
+    cy: 56,
+    roiLabel: '+312%',
+    revenueLabel: '$11.2M',
+    tooltipLeftPercent: 64,
+  },
+  {
+    id: 'q4',
+    quarter: 'Q4',
+    cx: 184,
+    cy: 31,
+    roiLabel: '+368%',
+    revenueLabel: '$14.8M',
+    tooltipLeftPercent: 78,
+  },
+] as const;
+
+export const DEFAULT_ROI_MILESTONE_INDEX = 2;
+
+export function getNearestRoiMilestoneIndex(svgX: number): number {
+  if (!Number.isFinite(svgX)) return DEFAULT_ROI_MILESTONE_INDEX;
+  let bestIdx = DEFAULT_ROI_MILESTONE_INDEX;
+  let bestDistance = Infinity;
+  for (let i = 0; i < ROI_GROWTH_MILESTONES.length; i += 1) {
+    const distance = Math.abs(svgX - ROI_GROWTH_MILESTONES[i].cx);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}

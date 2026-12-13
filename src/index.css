@@ -234,9 +234,28 @@ html.lenis body {
   }
 }
 
+/* Tactile specular glass sheen sweep on hover */
+.hb-specular-sweep {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.24) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  transform: translateX(-125%) skewX(-16deg);
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.group:hover .hb-specular-sweep,
+.hb-sheen-active {
+  transform: translateX(135%) skewX(-16deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hb-pill-sheen {
+  .hb-pill-sheen,
+  .hb-specular-sweep {
     animation: none;
+    transition: none;
     opacity: 0;
   }
 }

@@ -4,6 +4,7 @@
  */
 
 import { SmoothScrollProvider } from '@/src/components/layout/SmoothScrollProvider';
+import { CustomCursor } from '@/src/components/ui/CustomCursor';
 import { Navbar } from '@/src/components/sections/Navbar';
 import { HeroSection } from '@/src/components/sections/HeroSection';
 import { BrandStatementSection } from '@/src/components/sections/BrandStatementSection';
@@ -16,6 +17,7 @@ import { FooterSection } from '@/src/components/sections/FooterSection';
 export default function App() {
   return (
     <SmoothScrollProvider>
+      <CustomCursor />
       <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
         <Navbar />
         <main>

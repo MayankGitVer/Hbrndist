@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  AnimatePresence,
   motion,
   useReducedMotion,
   useScroll,
@@ -7,6 +8,7 @@ import {
   useTransform,
   type MotionValue,
 } from 'motion/react';
+import { useSmoothScroll } from '@/src/components/layout/SmoothScrollProvider';
 import {
   BRAND_STATEMENT_AVATARS,
   BRAND_STATEMENT_CLINIC_PREVIEW,
@@ -14,6 +16,11 @@ import {
   getTotalStatementWords,
   getWordScrollWindow,
 } from '@/src/data/brandStatement';
+import {
+  LUXURY_EASE,
+  SNAPPY_SPRING,
+  useMagneticPull,
+} from '@/src/utils/motionHooks';
 
 const INTERACTION_SPRING = {
   type: 'spring',
@@ -48,21 +55,16 @@ function ScrollWord({
       : ['#94A3B8', '#2563EB', '#0B1220']
   );
 
-  const textShadow = useTransform(
-    progress,
-    [start, peak, end],
-    [
-      '0 0 0px rgba(37, 99, 235, 0)',
-      '0 0 18px rgba(37, 99, 235, 0.34)',
-      '0 0 0px rgba(37, 99, 235, 0)',
-    ]
-  );
+  // Subtle GPU-composited micro-emphasis at peak illumination (replaces textShadow paint)
+  const scale = useTransform(progress, [start, peak, end], [1, 1.028, 1]);
 
   if (prefersReducedMotion) {
     return (
       <span
         style={accentFinalColor ? { color: accentFinalColor } : undefined}
-        className={accentFinalColor ? 'inline-block' : 'inline-block text-[#0B1220]'}
+        className={
+          accentFinalColor ? 'inline-block' : 'inline-block text-[#0B1220]'
+        }
       >
         {word}
       </span>
@@ -70,36 +72,81 @@ function ScrollWord({
   }
 
   return (
-    <motion.span
-      style={{ color, textShadow }}
-      className="inline-block will-change-[color]"
-    >
+    <motion.span style={{ color, scale }} className="inline-block">
       {word}
     </motion.span>
   );
 }
 
+function EmblemMicroCaption({
+  visible,
+  label,
+  prefersReducedMotion,
+}: {
+  visible: boolean;
+  label: string;
+  prefersReducedMotion: boolean;
+}) {
+  return (
+    <AnimatePresence>
+      {visible ? (
+        <motion.span
+          aria-hidden="true"
+          initial={
+            prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.94 }
+          }
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={
+            prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }
+          }
+          transition={{ duration: 0.18, ease: LUXURY_EASE }}
+          className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#0B1220] px-2.5 py-1 text-[11px] font-semibold tracking-normal text-white shadow-[0_8px_18px_rgba(11,18,32,0.22)]"
+        >
+          {label}
+        </motion.span>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
 /**
- * Inline Element 1: Overlapping 3-Practitioner Avatar Cluster with pure Cobalt Blue aura & shadow.
+ * Inline Element 1: Overlapping 3-Practitioner Avatar Cluster with magnetic pull & click-to-scroll.
  */
 function PractitionerAvatarCluster({
   prefersReducedMotion,
+  onSelect,
 }: {
   prefersReducedMotion: boolean;
+  onSelect: () => void;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const magnetic = useMagneticPull<HTMLButtonElement>(4);
 
   return (
-    <span
-      tabIndex={0}
-      aria-label="Doctors, dentists, and medical executives"
+    <motion.button
+      ref={magnetic.ref}
+      type="button"
+      style={{ x: magnetic.x, y: magnetic.y }}
+      aria-label="Explore trusted clinicians — jump to clinician spotlight"
+      onClick={onSelect}
+      onMouseMove={magnetic.onMouseMove}
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => {
+        magnetic.onMouseLeave();
+        setIsHovered(false);
+      }}
       onFocus={() => setIsHovered(true)}
       onBlur={() => setIsHovered(false)}
-      className="relative mx-2.5 inline-flex items-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 rounded-full cursor-default"
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      transition={SNAPPY_SPRING}
+      className="relative mx-2.5 inline-flex items-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 rounded-full cursor-pointer"
     >
-      {/* Pure Cobalt Blue ambient aura (no green, no gradient) */}
+      <EmblemMicroCaption
+        visible={isHovered}
+        label="Clinician Spotlights"
+        prefersReducedMotion={prefersReducedMotion}
+      />
+
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute -inset-1.5 rounded-full bg-[#2563EB]/20 blur-md transition-opacity duration-300 ${
@@ -131,31 +178,48 @@ function PractitionerAvatarCluster({
           </motion.span>
         ))}
       </span>
-    </span>
+    </motion.button>
   );
 }
 
 /**
- * Inline Element 2: Tilted squircle clinic preview mini-card with corner rotation arcs.
+ * Inline Element 2: Tilted squircle clinic preview mini-card with magnetic pull & click-to-scroll.
  */
 function TiltedClinicMiniCard({
   prefersReducedMotion,
+  onSelect,
 }: {
   prefersReducedMotion: boolean;
+  onSelect: () => void;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const magnetic = useMagneticPull<HTMLButtonElement>(4);
 
   return (
-    <span
-      tabIndex={0}
-      aria-label="Modern clinical practice showcase"
+    <motion.button
+      ref={magnetic.ref}
+      type="button"
+      style={{ x: magnetic.x, y: magnetic.y }}
+      aria-label="Inspect 360 degree growth engine — jump to connected engine"
+      onClick={onSelect}
+      onMouseMove={magnetic.onMouseMove}
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => {
+        magnetic.onMouseLeave();
+        setIsHovered(false);
+      }}
       onFocus={() => setIsHovered(true)}
       onBlur={() => setIsHovered(false)}
-      className="relative mx-3 inline-flex items-center justify-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-4 rounded-2xl cursor-default"
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      transition={SNAPPY_SPRING}
+      className="relative mx-3 inline-flex items-center justify-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-4 rounded-2xl cursor-pointer"
     >
-      {/* Subtle curved rotation arrows framing top-left and bottom-right corners */}
+      <EmblemMicroCaption
+        visible={isHovered}
+        label="360° Practice System"
+        prefersReducedMotion={prefersReducedMotion}
+      />
+
       <svg
         aria-hidden="true"
         width="82"
@@ -167,7 +231,6 @@ function TiltedClinicMiniCard({
           isHovered ? 'opacity-95' : 'opacity-65'
         }`}
       >
-        {/* Top-left curved arc + arrowhead */}
         <path
           d="M15 5C9.5 6.8 6.5 11.4 6 17"
           stroke="currentColor"
@@ -181,7 +244,6 @@ function TiltedClinicMiniCard({
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        {/* Bottom-right curved arc + arrowhead */}
         <path
           d="M67 59C72.5 57.2 75.5 52.6 76 47"
           stroke="currentColor"
@@ -221,7 +283,6 @@ function TiltedClinicMiniCard({
             aria-hidden="true"
             className="absolute inset-0 bg-[#2563EB]/10"
           />
-          {/* Tiny Cobalt play indicator dot */}
           <span
             aria-hidden="true"
             className="absolute bottom-1 right-1 inline-flex h-2.5 w-2.5 items-center justify-center rounded-full bg-white shadow-[0_2px_6px_rgba(37,99,235,0.35)]"
@@ -230,32 +291,48 @@ function TiltedClinicMiniCard({
           </span>
         </span>
       </motion.span>
-    </span>
+    </motion.button>
   );
 }
 
 /**
- * Inline Element 3: Flat/3D-shaded solid Cobalt Blue (#2563EB) Medical Plus (+)
- * intersected by an upward growth pulse arrow with pure Cobalt aura (no green, no gradients).
+ * Inline Element 3: Solid Cobalt Blue Medical Plus (+) intersected by upward pulse arrow.
  */
 function MedicalGrowthEmblem({
   prefersReducedMotion,
+  onSelect,
 }: {
   prefersReducedMotion: boolean;
+  onSelect: () => void;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const magnetic = useMagneticPull<HTMLButtonElement>(4);
 
   return (
-    <span
-      tabIndex={0}
-      aria-label="Compliant healthcare growth emblem"
+    <motion.button
+      ref={magnetic.ref}
+      type="button"
+      style={{ x: magnetic.x, y: magnetic.y }}
+      aria-label="Explore verified clinical growth metrics — jump to clinical impact"
+      onClick={onSelect}
+      onMouseMove={magnetic.onMouseMove}
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => {
+        magnetic.onMouseLeave();
+        setIsHovered(false);
+      }}
       onFocus={() => setIsHovered(true)}
       onBlur={() => setIsHovered(false)}
-      className="relative mx-2 inline-flex items-center justify-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 rounded-xl cursor-default"
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      transition={SNAPPY_SPRING}
+      className="relative mx-2 inline-flex items-center justify-center align-middle select-none outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 rounded-xl cursor-pointer"
     >
-      {/* Pure Cobalt Blue outer glow animated strictly via opacity/scale */}
+      <EmblemMicroCaption
+        visible={isHovered}
+        label="Verified Clinical ROI"
+        prefersReducedMotion={prefersReducedMotion}
+      />
+
       <motion.span
         aria-hidden="true"
         animate={
@@ -307,26 +384,19 @@ function MedicalGrowthEmblem({
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
           >
-            {/* Solid darker Cobalt 3D extruded shadow base */}
             <path
               d="M17.2 7.2C17.2 5.43 18.63 4 20.4 4H25.6C27.37 4 28.8 5.43 28.8 7.2V15.2H36.8C38.57 15.2 40 16.63 40 18.4V23.6C40 25.37 38.57 26.8 36.8 26.8H28.8V34.8C28.8 36.57 27.37 38 25.6 38H20.4C18.63 38 17.2 36.57 17.2 34.8V26.8H9.2C7.43 26.8 6 25.37 6 23.6V18.4C6 16.63 7.43 15.2 9.2 15.2H17.2V7.2Z"
               fill="#2563EB"
               opacity="0.32"
             />
-
-            {/* Main solid Cobalt Medical Plus (+) Cross */}
             <path
               d="M16 7C16 5.34 17.34 4 19 4H25C26.66 4 28 5.34 28 7V16H37C38.66 16 40 17.34 40 19V25C40 26.66 38.66 28 37 28H28V37C28 38.66 26.66 40 25 40H19C17.34 40 16 38.66 16 37V28H7C5.34 28 4 26.66 4 25V19C4 17.34 5.34 16 7 16H16V7Z"
               fill="#2563EB"
             />
-
-            {/* Flat translucent white top-left bevel shading (no gradient) */}
             <path
               d="M16.8 7.2C16.8 5.87 17.87 4.8 19.2 4.8H24.8C26.13 4.8 27.2 5.87 27.2 7.2V16.8H36.8C38.13 16.8 39.2 17.87 39.2 19.2V21.5C33.5 18.8 23 18.5 16.8 24.5V7.2Z"
               fill="rgba(255,255,255,0.22)"
             />
-
-            {/* Crisp white halo cutout framing the intersecting Cobalt upward pulse */}
             <path
               d="M8.5 29.5L15.8 22.8L20.5 26.6L32.8 13.5"
               stroke="#FFFFFF"
@@ -334,8 +404,6 @@ function MedicalGrowthEmblem({
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-
-            {/* Intersecting solid Cobalt upward growth pulse arrow */}
             <path
               d="M8.5 29.5L15.8 22.8L20.5 26.6L33.2 13.1"
               stroke="#2563EB"
@@ -353,17 +421,18 @@ function MedicalGrowthEmblem({
           </svg>
         </motion.span>
       </motion.span>
-    </span>
+    </motion.button>
   );
 }
 
 export function BrandStatementSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const { scrollTo } = useSmoothScroll();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ['start 0.86', 'center 0.54'],
+    offset: ['start 0.9', 'center 0.5'],
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
@@ -408,6 +477,7 @@ export function BrandStatementSection() {
             />
             <PractitionerAvatarCluster
               prefersReducedMotion={prefersReducedMotion}
+              onSelect={() => scrollTo('#trusted-clinicians')}
             />
           </span>{' '}
           {segment2.words.slice(0, -1).map((word, idx) => (
@@ -431,6 +501,7 @@ export function BrandStatementSection() {
             />
             <TiltedClinicMiniCard
               prefersReducedMotion={prefersReducedMotion}
+              onSelect={() => scrollTo('#connected-engine')}
             />
           </span>{' '}
           {segment3.words.slice(0, -2).map((word, idx) => (
@@ -465,6 +536,7 @@ export function BrandStatementSection() {
             />
             <MedicalGrowthEmblem
               prefersReducedMotion={prefersReducedMotion}
+              onSelect={() => scrollTo('#clinical-impact')}
             />
           </span>
         </p>

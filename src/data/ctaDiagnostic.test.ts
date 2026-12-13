@@ -4,7 +4,11 @@ import {
   CTA_DIAGNOSTIC_COPY,
   CTA_HERO_COPY,
   DEFAULT_DIAGNOSTIC_SPECIALTY_ID,
+  DEFAULT_MONTHLY_CONSULTS,
   DIAGNOSTIC_SPECIALTIES,
+  MAX_MONTHLY_CONSULTS,
+  MIN_MONTHLY_CONSULTS,
+  calculateProjectedDiagnosticMetrics,
   getDiagnosticSpecialty,
   validateStrategyCallBooking,
 } from './ctaDiagnostic.ts';
@@ -64,4 +68,20 @@ test('validateStrategyCallBooking validates required fields and email format', (
   });
   assert.equal(valid.valid, true);
   assert.deepEqual(valid.errors, {});
+});
+
+test('calculateProjectedDiagnosticMetrics scales projections accurately and clamps bounds', () => {
+  const ortho = getDiagnosticSpecialty('surgical-orthopedics');
+  const baseline = calculateProjectedDiagnosticMetrics(ortho, DEFAULT_MONTHLY_CONSULTS);
+  assert.equal(baseline.adjustedLiftPercent, ortho.liftPercent);
+  assert.equal(baseline.adjustedArcPathLength, ortho.arcPathLength);
+  assert.equal(baseline.addedMonthlyConsults, 109);
+
+  const scaledUp = calculateProjectedDiagnosticMetrics(ortho, 200);
+  assert.equal(scaledUp.monthlyConsults, MAX_MONTHLY_CONSULTS);
+  assert.ok(scaledUp.adjustedLiftPercent > baseline.adjustedLiftPercent);
+  assert.ok(scaledUp.addedMonthlyConsults > baseline.addedMonthlyConsults);
+
+  const clampedLow = calculateProjectedDiagnosticMetrics(ortho, 2);
+  assert.equal(clampedLow.monthlyConsults, MIN_MONTHLY_CONSULTS);
 });

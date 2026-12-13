@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
+  useMotionValue,
   useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
+  type MotionValue,
 } from 'motion/react';
 import {
   AudioWaveform,
@@ -34,6 +36,19 @@ import {
   type MicroCardAnchorSide,
   type MicroCardIconType,
 } from '@/src/data/heroSlides';
+import {
+  LUXURY_EASE,
+  SNAPPY_SPRING,
+  computeStageParallaxOffset,
+  useMagneticPull,
+} from '@/src/utils/motionHooks';
+
+const SLIDE_SHORT_LABELS: Record<string, string> = {
+  doctors: 'Doctors',
+  dentists: 'Dentists',
+  physios: 'Physios',
+  csuite: 'C-Suite',
+};
 
 function renderMicroCardIcon(icon: MicroCardIconType): React.ReactNode {
   const cls = 'h-3.5 w-3.5 text-[#2563EB] shrink-0';
@@ -43,23 +58,41 @@ function renderMicroCardIcon(icon: MicroCardIconType): React.ReactNode {
     case 'badge':
       return <ShieldCheck className={cls} aria-hidden="true" />;
     case 'waveform':
-      return <AudioWaveform className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" aria-hidden="true" />;
+      return (
+        <AudioWaveform
+          className="h-3.5 w-3.5 text-[#7C3AED] shrink-0"
+          aria-hidden="true"
+        />
+      );
     case 'dental':
       return <Filter className={cls} aria-hidden="true" />;
     case 'search':
-      return <Search className="h-3.5 w-3.5 text-[#10B981] shrink-0" aria-hidden="true" />;
+      return (
+        <Search className="h-3.5 w-3.5 text-[#10B981] shrink-0" aria-hidden="true" />
+      );
     case 'calendar':
       return <CalendarCheck2 className={cls} aria-hidden="true" />;
     case 'video':
-      return <Video className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" aria-hidden="true" />;
+      return (
+        <Video className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" aria-hidden="true" />
+      );
     case 'star':
-      return <Star className="h-3.5 w-3.5 text-[#10B981] shrink-0" aria-hidden="true" />;
+      return (
+        <Star className="h-3.5 w-3.5 text-[#10B981] shrink-0" aria-hidden="true" />
+      );
     case 'network':
       return <Network className={cls} aria-hidden="true" />;
     case 'podium':
-      return <Award className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" aria-hidden="true" />;
+      return (
+        <Award className="h-3.5 w-3.5 text-[#7C3AED] shrink-0" aria-hidden="true" />
+      );
     case 'chart':
-      return <LineChart className="h-3.5 w-3.5 text-[#10B981] shrink-0" aria-hidden="true" />;
+      return (
+        <LineChart
+          className="h-3.5 w-3.5 text-[#10B981] shrink-0"
+          aria-hidden="true"
+        />
+      );
     default:
       return <Layers className={cls} aria-hidden="true" />;
   }
@@ -83,50 +116,118 @@ const ANCHOR_POSITIONS: Record<
   },
 };
 
-const HERO_EASE = [0.22, 1, 0.36, 1] as const;
-
 function MicroCardPin({
   card,
   delay,
   isActive,
+  isExpanded,
+  onToggle,
+  pinParallaxX,
+  pinParallaxY,
 }: {
   card: HeroMicroCard;
   delay: number;
   isActive: boolean;
+  isExpanded: boolean;
+  onToggle: () => void;
+  pinParallaxX?: MotionValue<number>;
+  pinParallaxY?: MotionValue<number>;
 }) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const pos = ANCHOR_POSITIONS[card.anchor];
+  const isLeftAnchor = card.anchor === 'left-shoulder';
 
   return (
     <motion.div
       initial={false}
+      style={
+        prefersReducedMotion || !pinParallaxX || !pinParallaxY
+          ? undefined
+          : { x: pinParallaxX, y: pinParallaxY }
+      }
       animate={
         isActive
-          ? { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }
+          ? { opacity: 1, scale: 1, y: 0 }
           : prefersReducedMotion
             ? { opacity: 0 }
-            : { opacity: 0, scale: 0.94, y: 10, filter: 'blur(3px)' }
+            : { opacity: 0, scale: 0.94, y: 10 }
       }
       transition={{
-        duration: 0.65,
-        ease: HERO_EASE,
+        duration: 0.52,
+        ease: LUXURY_EASE,
         delay: isActive ? delay : 0,
       }}
-      className={`${isActive ? 'pointer-events-auto' : 'pointer-events-none'} absolute z-30 flex items-center ${pos.container}`}
+      className={`${
+        isActive ? 'pointer-events-auto' : 'pointer-events-none'
+      } ${isExpanded ? 'z-40' : 'z-30'} absolute flex items-center ${pos.container}`}
     >
-      {/* Frosted glass micro-card */}
-      <div className="flex items-center gap-2 rounded-2xl border border-white/95 bg-white/92 px-3 py-2 backdrop-blur-md shadow-[0_14px_32px_-8px_rgba(11,18,32,0.16)] whitespace-nowrap">
-        <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#EFF6FF]">
-          {renderMicroCardIcon(card.icon)}
-        </span>
-        <span className="text-xs font-semibold tracking-tight text-[#0B1220]">
-          {card.label}
-        </span>
-        {card.badgeText ? (
-          <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B1220] tabular-nums">
-            {card.badgeText}
+      {/* Interactive frosted glass micro-card button */}
+      <div className="relative">
+        <motion.button
+          type="button"
+          tabIndex={isActive ? 0 : -1}
+          data-cursor="explore"
+          aria-expanded={isExpanded}
+          aria-label={`${card.label}${card.badgeText ? ` ${card.badgeText}` : ''} — view proof detail`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle();
+          }}
+          whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.03 }}
+          whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+          transition={SNAPPY_SPRING}
+          className={`flex items-center gap-2 rounded-2xl border px-3 py-2 backdrop-blur-md shadow-[0_14px_32px_-8px_rgba(11,18,32,0.16)] whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+            isExpanded
+              ? 'border-[#2563EB] bg-white ring-2 ring-[#2563EB]/25'
+              : 'border-white/95 bg-white/92 hover:border-[#2563EB]/45'
+          }`}
+        >
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#EFF6FF]">
+            {renderMicroCardIcon(card.icon)}
           </span>
-        ) : null}
+          <span className="text-xs font-semibold tracking-tight text-[#0B1220]">
+            {card.label}
+          </span>
+          {card.badgeText ? (
+            <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B1220] tabular-nums">
+              {card.badgeText}
+            </span>
+          ) : null}
+        </motion.button>
+
+        {/* Interactive Proof Popover */}
+        <AnimatePresence>
+          {isActive && isExpanded ? (
+            <motion.div
+              role="status"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { opacity: 0, y: 6, scale: 0.95 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 4, scale: 0.96 }
+              }
+              transition={{ duration: 0.2, ease: LUXURY_EASE }}
+              onClick={(event) => event.stopPropagation()}
+              className={`absolute w-[216px] rounded-2xl border border-[#E2E8F0] bg-[#0B1220]/95 p-3 text-left text-white shadow-[0_18px_36px_-10px_rgba(11,18,32,0.48)] backdrop-blur-md ${
+                isLeftAnchor
+                  ? 'top-full mt-2.5 left-0'
+                  : 'bottom-full mb-2.5 right-0'
+              }`}
+            >
+              <div className="text-[11px] font-bold leading-snug text-[#60A5FA] tabular-nums">
+                {card.detailMetric}
+              </div>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-slate-200">
+                {card.detailSummary}
+              </p>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
 
       {/* Fine connector line */}
@@ -143,8 +244,37 @@ function MicroCardPin({
 
 export function HeroSection() {
   const { scrollTo } = useSmoothScroll();
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const heroRef = useRef<HTMLElement>(null);
+  const ctaMagnetic = useMagneticPull<HTMLButtonElement>(6);
+
+  const [isCtaHovered, setIsCtaHovered] = useState(false);
+  const [expandedPinId, setExpandedPinId] = useState<string | null>(null);
+
+  // Multi-plane pointer parallax across stage (background wireframe -> portrait -> foreground pins)
+  const rawStageX = useMotionValue(0);
+  const rawStageY = useMotionValue(0);
+  const stageX = useSpring(rawStageX, { stiffness: 150, damping: 24, mass: 0.4 });
+  const stageY = useSpring(rawStageY, { stiffness: 150, damping: 24, mass: 0.4 });
+
+  const wireframePointerX = useTransform(stageX, (v) =>
+    prefersReducedMotion ? 0 : Number((-v * 0.75).toFixed(2))
+  );
+  const wireframePointerY = useTransform(stageY, (v) =>
+    prefersReducedMotion ? 0 : Number((-v * 0.7).toFixed(2))
+  );
+  const portraitPointerX = useTransform(stageX, (v) =>
+    prefersReducedMotion ? 0 : Number((v * 0.45).toFixed(2))
+  );
+  const portraitPointerY = useTransform(stageY, (v) =>
+    prefersReducedMotion ? 0 : Number((v * 0.4).toFixed(2))
+  );
+  const pinPointerX = useTransform(stageX, (v) =>
+    prefersReducedMotion ? 0 : Number((v * 0.95).toFixed(2))
+  );
+  const pinPointerY = useTransform(stageY, (v) =>
+    prefersReducedMotion ? 0 : Number((v * 0.85).toFixed(2))
+  );
 
   // Lenis-synchronized continuous scroll progress & damped spatial parallax
   const { scrollYProgress } = useScroll({
@@ -179,17 +309,52 @@ export function HeroSection() {
   );
 
   const [slideIndex, setSlideIndex] = useState<number>(0);
+  const [slideResetTick, setSlideResetTick] = useState<number>(0);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [isVideoOpen, setIsVideoOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    if (prefersReducedMotion || isPaused) return;
+    if (prefersReducedMotion || isPaused || isVideoOpen || expandedPinId !== null) {
+      return;
+    }
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => getNextSlideIndex(prev, HERO_SLIDES.length));
     }, HERO_CAROUSEL_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [prefersReducedMotion, isPaused]);
+  }, [prefersReducedMotion, isPaused, isVideoOpen, expandedPinId, slideResetTick]);
+
+  // Escape key closes Video Case Study modal or active proof pin popover
+  useEffect(() => {
+    if (!isVideoOpen && expandedPinId === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsVideoOpen(false);
+        setExpandedPinId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVideoOpen, expandedPinId]);
+
+  const handleSelectSlide = (idx: number) => {
+    setSlideIndex(idx);
+    setExpandedPinId(null);
+    setSlideResetTick((tick) => tick + 1);
+  };
+
+  const handleStageMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    if (prefersReducedMotion || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const offset = computeStageParallaxOffset(event.clientX, event.clientY, rect, 10, 6);
+    rawStageX.set(offset.x);
+    rawStageY.set(offset.y);
+  };
+
+  const handleStageMouseLeave = () => {
+    rawStageX.set(0);
+    rawStageY.set(0);
+  };
 
   const activeSlide = HERO_SLIDES[slideIndex];
 
@@ -197,18 +362,26 @@ export function HeroSection() {
     <section
       ref={heroRef}
       id="hero"
+      onMouseMove={handleStageMouseMove}
+      onMouseLeave={handleStageMouseLeave}
+      onClick={() => {
+        if (expandedPinId !== null) setExpandedPinId(null);
+      }}
       className="relative overflow-x-clip bg-white pt-16 lg:pt-0 lg:h-[100vh] lg:max-h-[860px] lg:min-h-[680px]"
     >
-      {/* Unified Split-Canvas Stage (Max 1440px full-frame matching reference layout proportions) */}
+      {/* Unified Split-Canvas Stage */}
       <div className="relative mx-auto h-full max-w-[1440px] px-6 md:px-10 lg:px-14">
-        {/* Right Panel (~49.5% width) extending cleanly from top-4 to bottom-4 with tight right-5 margin */}
+        {/* Right Panel (~49.5% width) */}
         <div
           aria-hidden="true"
           className="pointer-events-none hidden lg:block lg:absolute lg:bottom-4 lg:left-[49%] lg:right-5 lg:top-4 lg:rounded-[28px] hb-hero-right-panel overflow-hidden shadow-[0_20px_50px_-20px_rgba(37,99,235,0.35)]"
         >
-          {/* Thin architectural wireframe line grid & rounded squares with gentle scroll depth */}
           <motion.div
-            style={{ y: rightWireframeY }}
+            style={{
+              x: wireframePointerX,
+              y: rightWireframeY,
+              translateY: wireframePointerY,
+            }}
             className="absolute inset-0 h-full w-full"
           >
             <svg
@@ -226,13 +399,11 @@ export function HeroSection() {
                 <rect x="145" y="290" width="160" height="160" rx="26" />
                 <rect x="495" y="495" width="205" height="205" rx="30" />
               </g>
-              {/* Subtle intersection dots */}
               <circle cx="520" cy="290" r="3.5" fill="rgba(255,255,255,0.38)" />
               <circle cx="520" cy="530" r="3.5" fill="rgba(255,255,255,0.38)" />
               <circle cx="250" cy="290" r="3" fill="rgba(255,255,255,0.3)" />
             </svg>
 
-            {/* Translucent white overlapping rounded squares & dot matrices */}
             <div className="absolute left-[29%] top-[18%] h-20 w-20 rounded-[18px] bg-white/10 border border-white/20" />
             <div className="absolute right-[18%] bottom-[16%] h-28 w-28 rounded-[24px] bg-white/12 border border-white/20" />
             <div className="absolute right-[24%] top-[10%] h-20 w-20 hb-dot-matrix opacity-70" />
@@ -240,9 +411,9 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        {/* Content Grid: symmetric 6 / 6 column split matching ~49% left / ~49.5% right stage */}
+        {/* Content Grid */}
         <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 py-4 lg:grid-cols-12 lg:gap-8 lg:py-0">
-          {/* LEFT COLUMN (6 columns) — vertically balanced headline block + anchored bottom-left results card */}
+          {/* LEFT COLUMN (6 columns) */}
           <motion.div
             style={{ y: leftColParallaxY }}
             className="flex h-full flex-col justify-between gap-6 py-2 lg:col-span-6 lg:pb-9 lg:pt-28 lg:pr-10"
@@ -250,10 +421,10 @@ export function HeroSection() {
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, ease: HERO_EASE }}
+              transition={{ duration: 0.75, ease: LUXURY_EASE }}
               className="my-auto space-y-5 lg:pb-6"
             >
-              {/* Headline (H1, Plus Jakarta Sans, ExtraBold, tracking -0.035em, leading-[0.98]) */}
+              {/* Headline */}
               <h1 className="font-extrabold tracking-[-0.035em] leading-[0.98] text-[#0B1220] text-[clamp(3.35rem,5.5vw,5.15rem)]">
                 <span className="sr-only">Healthcare Growth.</span>
                 <span aria-hidden="true" className="block">
@@ -261,33 +432,51 @@ export function HeroSection() {
                 </span>
                 <span aria-hidden="true" className="block">
                   Gr
-                  <span className="relative mx-[0.02em] inline-block h-[0.68em] w-[0.68em] translate-y-[0.04em] rounded-full align-baseline hb-growth-gem-o">
+                  <motion.span
+                    whileHover={prefersReducedMotion ? undefined : { scale: 1.08, rotate: -6 }}
+                    transition={SNAPPY_SPRING}
+                    className="relative mx-[0.02em] inline-block h-[0.68em] w-[0.68em] translate-y-[0.04em] rounded-full align-baseline hb-growth-gem-o"
+                  >
                     <span className="absolute left-[18%] top-[16%] h-[28%] w-[28%] rounded-full bg-white/90 blur-[0.5px]" />
-                  </span>
+                  </motion.span>
                   wth
                   <span className="ml-[0.04em] inline-block h-[0.145em] w-[0.145em] rounded-full bg-[#2563EB] align-baseline" />
                 </span>
               </h1>
 
-              {/* Subheadline (max 2 lines) */}
+              {/* Subheadline */}
               <p className="max-w-[420px] text-base lg:text-[17.5px] leading-[1.45] text-[#475569]">
-                100% healthcare-exclusive branding, marketing &amp; patient acquisition
-                systems.
+                100% healthcare-exclusive branding, marketing &amp; patient
+                acquisition systems.
               </p>
 
-              {/* Primary Squircle Action Button with outlined medical plus inside right white squircle */}
+              {/* Magnetic Primary CTA Button */}
               <div className="pt-1.5">
                 <motion.button
+                  ref={ctaMagnetic.ref}
                   type="button"
+                  style={{ x: ctaMagnetic.x, y: ctaMagnetic.y }}
+                  onMouseMove={ctaMagnetic.onMouseMove}
+                  onMouseEnter={() => setIsCtaHovered(true)}
+                  onMouseLeave={() => {
+                    ctaMagnetic.onMouseLeave();
+                    setIsCtaHovered(false);
+                  }}
                   whileHover={prefersReducedMotion ? undefined : { scale: 1.02 }}
-                  whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+                  transition={SNAPPY_SPRING}
                   onClick={() => scrollTo('#cta-strategy')}
                   className="inline-flex items-center gap-4 rounded-[16px] bg-gradient-to-r from-[#2563EB] to-[#3B82F6] pl-6 pr-2.5 py-2.5 text-[14.5px] font-semibold text-white shadow-[0_14px_28px_-8px_rgba(37,99,235,0.52)] hover:shadow-[0_18px_34px_-8px_rgba(37,99,235,0.65)] transition-shadow whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2"
                 >
                   <span>Book Growth Audit</span>
-                  <span
+                  <motion.span
                     aria-hidden="true"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { rotate: isCtaHovered ? 90 : 0 }
+                    }
+                    transition={SNAPPY_SPRING}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-white shadow-xs"
                   >
                     <svg
@@ -304,7 +493,7 @@ export function HeroSection() {
                         strokeLinejoin="round"
                       />
                     </svg>
-                  </span>
+                  </motion.span>
                 </motion.button>
               </div>
             </motion.div>
@@ -313,10 +502,9 @@ export function HeroSection() {
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.12, ease: HERO_EASE }}
+              transition={{ duration: 0.8, delay: 0.12, ease: LUXURY_EASE }}
               className="relative w-full max-w-[440px] rounded-[20px] border border-[#E2E8F0] bg-white p-3.5 shadow-[0_14px_34px_-12px_rgba(11,18,32,0.09)] sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
             >
-              {/* Architectural stepped card silhouette matching reference image on sm+ */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 440 116"
@@ -332,8 +520,10 @@ export function HeroSection() {
               </svg>
 
               <div className="flex flex-col gap-3 sm:absolute sm:inset-0 sm:flex-row sm:items-end sm:gap-3.5 sm:px-3.5 sm:pb-3 sm:pt-3">
-                {/* Video Thumbnail tucked cleanly inside tall left deck */}
-                <div className="relative h-[88px] w-full shrink-0 overflow-hidden rounded-[14px] bg-[#F1F5F9] sm:h-[90px] sm:w-[92px] sm:self-center">
+                <div
+                  data-cursor="play"
+                  className="relative h-[88px] w-full shrink-0 overflow-hidden rounded-[14px] bg-[#F1F5F9] sm:h-[90px] sm:w-[92px] sm:self-center"
+                >
                   <img
                     src={HERO_CASE_STUDY.thumbSrc}
                     alt={HERO_CASE_STUDY.thumbAlt}
@@ -344,17 +534,22 @@ export function HeroSection() {
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-[#0B1220]/12"
                   />
-                  <button
+                  <motion.button
                     type="button"
                     aria-label="Play healthcare growth case study preview"
+                    whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
+                    transition={SNAPPY_SPRING}
                     onClick={() => setIsVideoOpen(true)}
-                    className="absolute inset-0 m-auto inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/95 bg-white/88 text-[#2563EB] shadow-[0_6px_16px_rgba(11,18,32,0.22)] ring-4 ring-white/35 backdrop-blur-sm transition-transform duration-200 hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                    className="absolute inset-0 m-auto inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white/95 bg-white/88 text-[#2563EB] shadow-[0_6px_16px_rgba(11,18,32,0.22)] ring-4 ring-white/35 backdrop-blur-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                   >
-                    <Play className="h-3.5 w-3.5 fill-[#2563EB] ml-0.5" aria-hidden="true" />
-                  </button>
+                    <Play
+                      className="h-3.5 w-3.5 fill-[#2563EB] ml-0.5"
+                      aria-hidden="true"
+                    />
+                  </motion.button>
                 </div>
 
-                {/* Right side: Eyebrow in raised left pocket + 3 Metrics horizontally with hairline dividers */}
                 <div className="flex flex-1 flex-col justify-between sm:h-[92px]">
                   <div className="text-[11px] font-medium tracking-tight text-[#475569] sm:pl-0.5">
                     {HERO_CASE_STUDY.eyebrow}
@@ -363,7 +558,9 @@ export function HeroSection() {
                     {HERO_CASE_STUDY.metrics.map((metric, idx) => (
                       <div
                         key={metric.label}
-                        className={idx === 0 ? 'pr-2' : idx === 1 ? 'px-2.5' : 'pl-2.5'}
+                        className={
+                          idx === 0 ? 'pr-2' : idx === 1 ? 'px-2.5' : 'pl-2.5'
+                        }
                       >
                         <div className="text-base lg:text-[19px] font-extrabold tracking-tight text-[#0B1220] tabular-nums leading-none">
                           {metric.value}
@@ -379,32 +576,46 @@ export function HeroSection() {
             </motion.div>
           </motion.div>
 
-          {/* RIGHT COLUMN OVERLAY TEXT & CONTROLS (6 columns) */}
+          {/* RIGHT COLUMN OVERLAY TEXT & SPECIALTY CONTROLS */}
           <div
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             className="relative flex h-full min-h-[430px] flex-col justify-between rounded-[28px] p-5 hb-hero-right-panel lg:col-span-6 lg:rounded-none lg:bg-transparent lg:bg-none lg:p-0"
           >
-            {/* Mobile-only internal texture inside rounded card */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 rounded-[28px] hb-micro-grid opacity-45 lg:hidden"
             />
 
-            {/* Right-Side Editorial Overlay Text aligned with left headline band and cleanly right of portrait */}
             <motion.div
               style={{ y: rightCopyY }}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.08, ease: HERO_EASE }}
-              className="relative z-20 flex flex-col items-start lg:ml-auto lg:mr-6 lg:mt-[34%] lg:w-[255px] lg:text-left"
+              transition={{ duration: 0.8, delay: 0.08, ease: LUXURY_EASE }}
+              className="relative z-20 flex flex-col items-start lg:ml-auto lg:mr-6 lg:mt-[30%] lg:w-[255px] lg:text-left"
             >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeSlide.id}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.28, ease: LUXURY_EASE }}
+                  className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/14 px-2.5 py-1 text-[10.5px] font-semibold tracking-wide text-white/95 backdrop-blur-md"
+                >
+                  <span className="font-mono text-white/80">
+                    {activeSlide.indexLabel}
+                  </span>
+                  <span>{activeSlide.roleLabel}</span>
+                </motion.div>
+              </AnimatePresence>
+
               <h2 className="text-xl lg:text-[28px] font-bold leading-[1.14] tracking-tight text-white">
                 100% Healthcare Exclusive
               </h2>
               <p className="mt-2.5 text-xs lg:text-[13.5px] leading-[1.5] text-white/90">
-                Engaged patient acquisition &amp; elite branding for medical practices
-                and clinical leaders.
+                Engaged patient acquisition &amp; elite branding for medical
+                practices and clinical leaders.
               </p>
             </motion.div>
 
@@ -419,12 +630,12 @@ export function HeroSection() {
                     initial={false}
                     animate={
                       isActive
-                        ? { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
+                        ? { opacity: 1, y: 0, scale: 1 }
                         : prefersReducedMotion
                           ? { opacity: 0 }
-                          : { opacity: 0, y: 14, scale: 0.98, filter: 'blur(4px)' }
+                          : { opacity: 0, y: 12, scale: 0.98 }
                     }
-                    transition={{ duration: 0.85, ease: HERO_EASE }}
+                    transition={{ duration: 0.72, ease: LUXURY_EASE }}
                     className={`absolute inset-0 flex h-full w-full items-end justify-center ${
                       isActive ? 'z-20' : 'z-10 pointer-events-none'
                     }`}
@@ -440,6 +651,12 @@ export function HeroSection() {
                         card={card}
                         delay={0.08 + idx * 0.08}
                         isActive={isActive}
+                        isExpanded={expandedPinId === card.id}
+                        onToggle={() =>
+                          setExpandedPinId((prev) =>
+                            prev === card.id ? null : card.id
+                          )
+                        }
                       />
                     ))}
                   </motion.div>
@@ -447,15 +664,58 @@ export function HeroSection() {
               })}
             </div>
 
+            {/* Interactive Specialty Slide Selector Pill Bar */}
+            <div
+              role="tablist"
+              aria-label="Select healthcare specialty showcase"
+              className="relative z-30 mx-auto mt-3 flex w-fit items-center gap-1 rounded-full border border-white/35 bg-[#0B1220]/30 p-1 backdrop-blur-md shadow-[0_10px_24px_-8px_rgba(11,18,32,0.3)] lg:mx-0 lg:ml-auto lg:mr-5 lg:mb-8"
+            >
+              {HERO_SLIDES.map((slide, idx) => {
+                const isActive = idx === slideIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Showcase ${slide.roleLabel}`}
+                    onClick={() => handleSelectSlide(idx)}
+                    className={`relative overflow-hidden rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      isActive
+                        ? 'bg-white text-[#0B1220] shadow-xs'
+                        : 'text-white/85 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="relative z-10">
+                      {SLIDE_SHORT_LABELS[slide.id] ?? slide.roleLabel}
+                    </span>
+                    {isActive && !prefersReducedMotion && !isPaused ? (
+                      <motion.span
+                        key={`progress-${slide.id}-${slideResetTick}`}
+                        aria-hidden="true"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: HERO_CAROUSEL_INTERVAL_MS / 1000,
+                          ease: 'linear',
+                        }}
+                        style={{ transformOrigin: '0% 50%' }}
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#2563EB]"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* DESKTOP CENTERPIECE CUTOUT PORTRAIT (centered squarely across the 49% white-to-blue seam, flush at bottom-4) */}
+        {/* DESKTOP CENTERPIECE CUTOUT PORTRAIT */}
         <motion.div
           style={{ scale: portraitParallaxScale, transformOrigin: 'bottom center' }}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="pointer-events-none hidden lg:flex lg:absolute lg:bottom-4 lg:left-[51%] lg:-translate-x-1/2 lg:z-20 lg:h-[94%] lg:max-h-[820px] lg:w-[600px] xl:w-[630px] items-end justify-center"
+          className="pointer-events-none hidden lg:flex lg:absolute lg:bottom-4 lg:left-[calc(51%-10px)] lg:-translate-x-1/2 lg:z-20 lg:h-[94%] lg:max-h-[820px] lg:w-[600px] xl:w-[630px] items-end justify-center"
         >
           {HERO_SLIDES.map((slide, sIdx) => {
             const isActive = sIdx === slideIndex;
@@ -466,27 +726,44 @@ export function HeroSection() {
                 initial={false}
                 animate={
                   isActive
-                    ? { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }
+                    ? { opacity: 1, y: 0, scale: 1 }
                     : prefersReducedMotion
                       ? { opacity: 0 }
-                      : { opacity: 0, y: 14, scale: 0.98, filter: 'blur(4px)' }
+                      : { opacity: 0, y: 12, scale: 0.98 }
                 }
-                transition={{ duration: 0.85, ease: HERO_EASE }}
+                transition={{ duration: 0.72, ease: LUXURY_EASE }}
                 className={`absolute inset-0 flex h-full w-full items-end justify-center ${
                   isActive ? 'z-20' : 'z-10 pointer-events-none'
                 }`}
               >
-                <TransparentPortrait
-                  src={slide.portraitSrc}
-                  alt={slide.portraitAlt}
-                  className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_36px_rgba(11,18,32,0.14)]"
-                />
+                <motion.div
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : { x: portraitPointerX, y: portraitPointerY }
+                  }
+                  className="h-full w-full"
+                >
+                  <TransparentPortrait
+                    src={slide.portraitSrc}
+                    alt={slide.portraitAlt}
+                    className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_36px_rgba(11,18,32,0.14)]"
+                  />
+                </motion.div>
                 {slide.microCards.map((card, idx) => (
                   <MicroCardPin
                     key={card.id}
                     card={card}
                     delay={0.08 + idx * 0.08}
                     isActive={isActive}
+                    isExpanded={expandedPinId === card.id}
+                    onToggle={() =>
+                      setExpandedPinId((prev) =>
+                        prev === card.id ? null : card.id
+                      )
+                    }
+                    pinParallaxX={pinPointerX}
+                    pinParallaxY={pinPointerY}
                   />
                 ))}
               </motion.div>
@@ -509,9 +786,17 @@ export function HeroSection() {
               role="dialog"
               aria-modal="true"
               aria-label={HERO_CASE_STUDY.videoTitle}
-              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96, y: 10 }}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { opacity: 0, scale: 0.96, y: 10 }
+              }
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.96, y: 10 }
+              }
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-white shadow-2xl"
             >

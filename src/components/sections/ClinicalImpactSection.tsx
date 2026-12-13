@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AnimatePresence,
   motion,
   useInView,
   useReducedMotion,
@@ -10,13 +11,17 @@ import { Check, Clock, Heart, Search, ThumbsUp, TrendingUp } from 'lucide-react'
 import {
   CLINICAL_IMPACT_HEADER,
   COMMUNITY_ORBIT_NODES,
+  DEFAULT_ROI_MILESTONE_INDEX,
+  ROI_GROWTH_MILESTONES,
   SOCIAL_ORBIT_PLATFORMS,
   easeOutExpoImpact,
   formatImpactMetric,
+  getNearestRoiMilestoneIndex,
   type CommunityOrbitNode,
   type ImpactCardId,
   type SocialOrbitPlatform,
 } from '@/src/data/clinicalImpact';
+import { LUXURY_EASE, useCardPointerTilt } from '@/src/utils/motionHooks';
 
 const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -550,9 +555,22 @@ function CommunityAvatarNode({ node }: { node: CommunityOrbitNode }) {
 export function ClinicalImpactSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const isInView = useInView(sectionRef, { once: true, amount: 0.25 });
+  const isInView = useInView(sectionRef, { once: true, amount: 'some' });
 
   const [hoveredCard, setHoveredCard] = useState<ImpactCardId | null>(null);
+  const [activeRoiIdx, setActiveRoiIdx] = useState<number>(
+    DEFAULT_ROI_MILESTONE_INDEX
+  );
+  const [isScrubbingRoi, setIsScrubbingRoi] = useState<boolean>(false);
+  const [hoveredOrbitNodeId, setHoveredOrbitNodeId] = useState<string | null>(null);
+  const roiChartRef = useRef<HTMLDivElement>(null);
+
+  const activeMilestone = ROI_GROWTH_MILESTONES[activeRoiIdx];
+  const card1Tilt = useCardPointerTilt<HTMLElement>(1.2);
+  const card2Tilt = useCardPointerTilt<HTMLElement>(1.2);
+  const card3Tilt = useCardPointerTilt<HTMLElement>(1.2);
+  const card4Tilt = useCardPointerTilt<HTMLElement>(1.2);
+  const card5Tilt = useCardPointerTilt<HTMLElement>(1.2);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -680,7 +698,7 @@ export function ClinicalImpactSection() {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
+          viewport={{ once: true, amount: 'some' }}
           transition={{ duration: 0.65, ease: ENTRANCE_EASE }}
           className="mb-8 max-w-2xl lg:mb-10"
         >
@@ -696,7 +714,7 @@ export function ClinicalImpactSection() {
         <motion.div
           initial={prefersReducedMotion ? false : 'hidden'}
           whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 'some' }}
           variants={{
             hidden: {},
             visible: {
@@ -705,10 +723,12 @@ export function ClinicalImpactSection() {
               },
             },
           }}
+          style={{ perspective: 1100 }}
           className="relative grid grid-cols-1 gap-6 lg:h-[520px] lg:grid-cols-12 lg:gap-4"
         >
           {/* ==================== COLUMN 01: CARD 1 ($14.8M+ REVENUE) ==================== */}
           <motion.article
+            ref={card1Tilt.ref}
             variants={{
               hidden: { opacity: 0, y: 24, scale: 0.98 },
               visible: {
@@ -720,7 +740,17 @@ export function ClinicalImpactSection() {
             }}
             animate={getCardMotionStyle(1)}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            style={{ zIndex: hoveredCard === 1 ? 20 : 10 }}
+            style={{
+              zIndex: hoveredCard === 1 ? 20 : 10,
+              rotateX: card1Tilt.rotateX,
+              rotateY: card1Tilt.rotateY,
+              transformStyle: 'preserve-3d',
+            }}
+            onMouseMove={card1Tilt.onMouseMove}
+            onMouseLeave={() => {
+              card1Tilt.onMouseLeave();
+              setHoveredCard(null);
+            }}
             className="relative flex flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#4F8DFD] p-6 lg:col-span-4 lg:block lg:h-full lg:pointer-events-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:bg-none lg:p-0"
           >
             <RevenueCardBackdropSvg
@@ -748,28 +778,53 @@ export function ClinicalImpactSection() {
               </div>
             </div>
 
-            {/* Middle Visual 1: Frosted Glass ROI Growth Card bridging over left tab & white channel */}
+            {/* Middle Visual 1: Interactive Scrubbable Frosted Glass ROI Growth Card */}
             <div
+              ref={roiChartRef}
+              data-cursor="scrub"
               onMouseEnter={() => setHoveredCard(1)}
-              onMouseLeave={() => setHoveredCard(null)}
-              className="relative z-10 mt-5 w-full max-w-[238px] rounded-2xl border border-white/55 bg-gradient-to-br from-white/24 via-[#60A5FA]/28 to-white/18 p-3 backdrop-blur-md shadow-[0_14px_28px_-8px_rgba(15,23,42,0.22)] pointer-events-auto lg:absolute lg:left-[26px] lg:top-[206px] lg:mt-0 lg:w-[228px] lg:max-w-none"
+              onPointerMove={(event) => {
+                if (!roiChartRef.current) return;
+                const rect = roiChartRef.current.getBoundingClientRect();
+                if (rect.width <= 0) return;
+                const svgX = ((event.clientX - rect.left) / rect.width) * 216;
+                setIsScrubbingRoi(true);
+                setActiveRoiIdx(getNearestRoiMilestoneIndex(svgX));
+              }}
+              onPointerLeave={() => {
+                setIsScrubbingRoi(false);
+                setActiveRoiIdx(DEFAULT_ROI_MILESTONE_INDEX);
+                setHoveredCard(null);
+              }}
+              className="group relative z-10 mt-5 w-full max-w-[238px] overflow-hidden rounded-2xl border border-white/55 bg-gradient-to-br from-white/24 via-[#60A5FA]/28 to-white/18 p-3 backdrop-blur-md shadow-[0_14px_28px_-8px_rgba(15,23,42,0.22)] pointer-events-auto lg:absolute lg:left-[26px] lg:top-[206px] lg:mt-0 lg:w-[228px] lg:max-w-none"
             >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 hb-specular-sweep ${
+                  hoveredCard === 1 ? 'hb-sheen-active' : ''
+                }`}
+              />
               <div className="relative h-[118px] w-full">
-                {/* Floating White Pill Tooltip (+312% / Avg. ROI) */}
+                {/* Floating White Tooltip dynamically tracking active milestone */}
                 <motion.div
                   animate={
                     prefersReducedMotion
                       ? undefined
-                      : { y: hoveredCard === 1 ? -3 : 0 }
+                      : {
+                          y: isScrubbingRoi || hoveredCard === 1 ? -3 : 0,
+                          x: (activeMilestone.tooltipLeftPercent - 64) * 1.4,
+                        }
                   }
                   transition={MICRO_SPRING}
-                  className="absolute right-[48px] top-1 z-20 rounded-xl bg-white/95 px-2.5 py-1 text-center shadow-[0_8px_18px_rgba(11,18,32,0.18)]"
+                  className="pointer-events-none absolute right-[44px] top-1 z-20 rounded-xl bg-white/95 px-2.5 py-1 text-center shadow-[0_8px_18px_rgba(11,18,32,0.18)]"
                 >
-                  <div className="text-[11px] font-extrabold tracking-tight text-[#0B1220] leading-tight">
-                    +312%
+                  <div className="text-[11px] font-extrabold tracking-tight text-[#0B1220] tabular-nums leading-tight">
+                    {activeMilestone.roiLabel}
                   </div>
-                  <div className="text-[8.5px] font-semibold text-slate-600 leading-tight">
-                    Avg. ROI
+                  <div className="text-[8.5px] font-semibold text-slate-600 tabular-nums leading-tight whitespace-nowrap">
+                    {isScrubbingRoi
+                      ? `${activeMilestone.quarter} · ${activeMilestone.revenueLabel}`
+                      : 'Avg. ROI'}
                   </div>
                   <span
                     aria-hidden="true"
@@ -799,15 +854,21 @@ export function ClinicalImpactSection() {
                   <line x1="12" y1="100" x2="204" y2="100" stroke="rgba(255,255,255,0.38)" strokeWidth="1.2" />
                   <line x1="12" y1="14" x2="12" y2="100" stroke="rgba(255,255,255,0.38)" strokeWidth="1.2" />
 
-                  {/* Vertical dashed guide line from active node */}
-                  <line
+                  {/* Vertical dashed crosshair sliding smoothly via GPU transform */}
+                  <motion.line
                     x1="138"
-                    y1="56"
+                    y1="26"
                     x2="138"
                     y2="100"
-                    stroke="rgba(255,255,255,0.68)"
+                    stroke="rgba(255,255,255,0.72)"
                     strokeWidth="1.25"
                     strokeDasharray="3 3"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : { x: activeMilestone.cx - 138 }
+                    }
+                    transition={MICRO_SPRING}
                   />
 
                   {/* Soft translucent white-to-transparent gradient area beneath curve */}
@@ -829,35 +890,84 @@ export function ClinicalImpactSection() {
                   {/* Crisp White Polygon Arrowhead */}
                   <polygon points="200,15.5 188,19.5 196,27.5" fill="#FFFFFF" />
 
+                  {/* Active glowing focus ring tracking scrubbed milestone */}
+                  <motion.circle
+                    cx={138}
+                    cy={56}
+                    r={7.5}
+                    fill="rgba(255,255,255,0.2)"
+                    stroke="rgba(255,255,255,0.65)"
+                    strokeWidth="1"
+                    animate={
+                      prefersReducedMotion
+                        ? undefined
+                        : {
+                            x: activeMilestone.cx - 138,
+                            y: activeMilestone.cy - 56,
+                            scale: isScrubbingRoi ? 1.15 : 1,
+                          }
+                    }
+                    transition={MICRO_SPRING}
+                  />
+
                   {/* Data Nodes */}
-                  {[
-                    { cx: 66, cy: 72 },
-                    { cx: 102, cy: 82 },
-                    { cx: 138, cy: 56 },
-                  ].map((node, idx) => (
-                    <motion.circle
-                      key={idx}
-                      cx={node.cx}
-                      cy={node.cy}
-                      r="3.8"
-                      fill="#2563EB"
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
-                      animate={
-                        prefersReducedMotion
-                          ? undefined
-                          : hoveredCard === 1
-                            ? { scale: [1, 1.35, 1] }
-                            : { scale: 1 }
-                      }
-                      transition={{
-                        duration: 0.9,
-                        delay: idx * 0.12,
-                        repeat: hoveredCard === 1 ? Infinity : 0,
-                      }}
-                    />
-                  ))}
+                  {ROI_GROWTH_MILESTONES.map((node, idx) => {
+                    const isSelected = idx === activeRoiIdx;
+                    return (
+                      <motion.circle
+                        key={node.id}
+                        cx={node.cx}
+                        cy={node.cy}
+                        r={isSelected ? 4.4 : 3.4}
+                        fill={isSelected ? '#FFFFFF' : '#2563EB'}
+                        stroke={isSelected ? '#2563EB' : '#FFFFFF'}
+                        strokeWidth="2"
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : isSelected
+                              ? { scale: 1.12 }
+                              : hoveredCard === 1
+                                ? { scale: [1, 1.22, 1] }
+                                : { scale: 1 }
+                        }
+                        transition={{
+                          duration: 0.85,
+                          delay: idx * 0.1,
+                          repeat: !isSelected && hoveredCard === 1 ? Infinity : 0,
+                        }}
+                      />
+                    );
+                  })}
                 </svg>
+              </div>
+
+              {/* Accessible Q1–Q4 Milestone Scrub Ticks */}
+              <div className="mt-1 flex items-center justify-between gap-1 border-t border-white/20 pt-1.5">
+                {ROI_GROWTH_MILESTONES.map((item, idx) => {
+                  const isActive = idx === activeRoiIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setIsScrubbingRoi(true);
+                        setActiveRoiIdx(idx);
+                      }}
+                      onFocus={() => {
+                        setIsScrubbingRoi(true);
+                        setActiveRoiIdx(idx);
+                      }}
+                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold tracking-tight transition-colors cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'bg-white text-[#1D4ED8] shadow-xs'
+                          : 'text-white/80 hover:bg-white/15 hover:text-white'
+                      }`}
+                    >
+                      {item.quarter}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -865,8 +975,14 @@ export function ClinicalImpactSection() {
             <div
               onMouseEnter={() => setHoveredCard(1)}
               onMouseLeave={() => setHoveredCard(null)}
-              className="relative z-10 mt-4 flex w-full items-center gap-3.5 rounded-2xl border border-white/40 bg-white/15 px-4 py-3 backdrop-blur-md shadow-[0_12px_24px_-8px_rgba(11,18,32,0.2)] pointer-events-auto lg:absolute lg:bottom-[26px] lg:left-[138px] lg:right-[26px] lg:mt-0 lg:w-auto"
+              className="group relative z-10 mt-4 flex w-full items-center gap-3.5 overflow-hidden rounded-2xl border border-white/40 bg-white/15 px-4 py-3 backdrop-blur-md shadow-[0_12px_24px_-8px_rgba(11,18,32,0.2)] pointer-events-auto lg:absolute lg:bottom-[26px] lg:left-[138px] lg:right-[26px] lg:mt-0 lg:w-auto"
             >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 hb-specular-sweep ${
+                  hoveredCard === 1 ? 'hb-sheen-active' : ''
+                }`}
+              />
               {/* Circular Rosette Ribbon Seal with Checkmark */}
               <svg
                 width="44"
@@ -904,10 +1020,12 @@ export function ClinicalImpactSection() {
                   Verified Clinical Growth
                 </div>
                 <div className="mt-0.5 text-2xl font-extrabold tracking-tight text-white tabular-nums leading-none">
-                  $14.8M
+                  {isScrubbingRoi ? activeMilestone.revenueLabel : '$14.8M'}
                 </div>
                 <div className="mt-0.5 text-[10.5px] font-medium text-white/85">
-                  Directly Attributed
+                  {isScrubbingRoi
+                    ? `${activeMilestone.quarter} Milestone Attribution`
+                    : 'Directly Attributed'}
                 </div>
               </div>
             </div>
@@ -917,6 +1035,7 @@ export function ClinicalImpactSection() {
           <div className="relative flex flex-col gap-6 lg:col-span-4 lg:h-[520px] lg:gap-0">
             {/* TOP CARD (48%): 48.5M+ Social Media Views */}
             <motion.article
+              ref={card2Tilt.ref}
               variants={{
                 hidden: { opacity: 0, y: 24, scale: 0.98 },
                 visible: {
@@ -928,7 +1047,17 @@ export function ClinicalImpactSection() {
               }}
               animate={getCardMotionStyle(2)}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              style={{ zIndex: hoveredCard === 2 ? 25 : 12 }}
+              style={{
+                zIndex: hoveredCard === 2 ? 25 : 12,
+                rotateX: card2Tilt.rotateX,
+                rotateY: card2Tilt.rotateY,
+                transformStyle: 'preserve-3d',
+              }}
+              onMouseMove={card2Tilt.onMouseMove}
+              onMouseLeave={() => {
+                card2Tilt.onMouseLeave();
+                setHoveredCard(null);
+              }}
               className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white px-6 py-6 shadow-[0_14px_28px_-10px_rgba(11,18,32,0.08)] lg:absolute lg:inset-x-0 lg:top-0 lg:h-[268px] lg:pointer-events-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:pb-10 lg:shadow-none"
             >
               <ViewsCardBackdropSvg
@@ -1048,6 +1177,7 @@ export function ClinicalImpactSection() {
 
             {/* BOTTOM CARD (52%): 19,400+ Appointments Created */}
             <motion.article
+              ref={card4Tilt.ref}
               variants={{
                 hidden: { opacity: 0, y: 24, scale: 0.98 },
                 visible: {
@@ -1059,7 +1189,17 @@ export function ClinicalImpactSection() {
               }}
               animate={getCardMotionStyle(4)}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              style={{ zIndex: hoveredCard === 4 ? 25 : 14 }}
+              style={{
+                zIndex: hoveredCard === 4 ? 25 : 14,
+                rotateX: card4Tilt.rotateX,
+                rotateY: card4Tilt.rotateY,
+                transformStyle: 'preserve-3d',
+              }}
+              onMouseMove={card4Tilt.onMouseMove}
+              onMouseLeave={() => {
+                card4Tilt.onMouseLeave();
+                setHoveredCard(null);
+              }}
               className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white px-6 py-6 shadow-[0_14px_28px_-10px_rgba(11,18,32,0.08)] lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-[286px] lg:pointer-events-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:pt-12 lg:shadow-none"
             >
               <AppointmentsCardBackdropSvg
@@ -1181,6 +1321,7 @@ export function ClinicalImpactSection() {
           <div className="relative flex flex-col gap-6 lg:col-span-4 lg:h-[520px] lg:gap-0">
             {/* TOP CARD (54%): 420K+ New Followers */}
             <motion.article
+              ref={card3Tilt.ref}
               variants={{
                 hidden: { opacity: 0, y: 24, scale: 0.98 },
                 visible: {
@@ -1192,7 +1333,17 @@ export function ClinicalImpactSection() {
               }}
               animate={getCardMotionStyle(3)}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              style={{ zIndex: hoveredCard === 3 ? 25 : 14 }}
+              style={{
+                zIndex: hoveredCard === 3 ? 25 : 14,
+                rotateX: card3Tilt.rotateX,
+                rotateY: card3Tilt.rotateY,
+                transformStyle: 'preserve-3d',
+              }}
+              onMouseMove={card3Tilt.onMouseMove}
+              onMouseLeave={() => {
+                card3Tilt.onMouseLeave();
+                setHoveredCard(null);
+              }}
               className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#4F8DFD] px-6 py-6 lg:absolute lg:inset-x-0 lg:top-0 lg:h-[316px] lg:pointer-events-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:bg-none lg:pb-20"
             >
               <FollowersCardBackdropSvg
@@ -1257,7 +1408,7 @@ export function ClinicalImpactSection() {
                   <TrendingUp className="h-5 w-5 text-white stroke-[2.5]" aria-hidden="true" />
                 </div>
 
-                {/* Orbiting 7 Portrait Avatar Nodes (counter-rotated so faces stay upright) */}
+                {/* Orbiting 7 Portrait Avatar Nodes (counter-rotated so faces & labels stay upright) */}
                 <motion.div
                   animate={
                     prefersReducedMotion
@@ -1265,7 +1416,7 @@ export function ClinicalImpactSection() {
                       : { rotate: 360 }
                   }
                   transition={{
-                    duration: hoveredCard === 3 ? 18 : 48,
+                    duration: hoveredOrbitNodeId ? 90 : hoveredCard === 3 ? 20 : 48,
                     repeat: Infinity,
                     ease: 'linear',
                   }}
@@ -1275,6 +1426,7 @@ export function ClinicalImpactSection() {
                     const rad = (node.angleDeg * Math.PI) / 180;
                     const cx = 84 + Math.cos(rad) * node.radiusPx;
                     const cy = 84 + Math.sin(rad) * node.radiusPx;
+                    const isNodeHovered = hoveredOrbitNodeId === node.id;
                     return (
                       <div
                         key={node.id}
@@ -1283,8 +1435,9 @@ export function ClinicalImpactSection() {
                           height: node.sizePx,
                           left: cx - node.sizePx / 2,
                           top: cy - node.sizePx / 2,
+                          zIndex: isNodeHovered ? 30 : 10,
                         }}
-                        className="absolute"
+                        className="absolute pointer-events-auto"
                       >
                         <motion.div
                           animate={
@@ -1293,13 +1446,50 @@ export function ClinicalImpactSection() {
                               : { rotate: -360 }
                           }
                           transition={{
-                            duration: hoveredCard === 3 ? 18 : 48,
+                            duration: hoveredOrbitNodeId ? 90 : hoveredCard === 3 ? 20 : 48,
                             repeat: Infinity,
                             ease: 'linear',
                           }}
-                          className="h-full w-full"
+                          onMouseEnter={() => {
+                            setHoveredCard(3);
+                            setHoveredOrbitNodeId(node.id);
+                          }}
+                          onMouseLeave={() => setHoveredOrbitNodeId(null)}
+                          className="relative h-full w-full cursor-pointer"
                         >
-                          <CommunityAvatarNode node={node} />
+                          <motion.div
+                            animate={
+                              prefersReducedMotion
+                                ? undefined
+                                : { scale: isNodeHovered ? 1.24 : 1 }
+                            }
+                            transition={MICRO_SPRING}
+                            className="h-full w-full"
+                          >
+                            <CommunityAvatarNode node={node} />
+                          </motion.div>
+
+                          <AnimatePresence>
+                            {isNodeHovered ? (
+                              <motion.span
+                                initial={
+                                  prefersReducedMotion
+                                    ? { opacity: 1 }
+                                    : { opacity: 0, y: 4, scale: 0.92 }
+                                }
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={
+                                  prefersReducedMotion
+                                    ? { opacity: 0 }
+                                    : { opacity: 0, y: 2, scale: 0.94 }
+                                }
+                                transition={{ duration: 0.16, ease: LUXURY_EASE }}
+                                className="pointer-events-none absolute -top-7 left-1/2 z-40 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0B1220] px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-md"
+                              >
+                                {node.label}
+                              </motion.span>
+                            ) : null}
+                          </AnimatePresence>
                         </motion.div>
                       </div>
                     );
@@ -1310,6 +1500,7 @@ export function ClinicalImpactSection() {
 
             {/* BOTTOM CARD (46%): 1,280+ Pages Ranked #1 */}
             <motion.article
+              ref={card5Tilt.ref}
               variants={{
                 hidden: { opacity: 0, y: 24, scale: 0.98 },
                 visible: {
@@ -1321,7 +1512,17 @@ export function ClinicalImpactSection() {
               }}
               animate={getCardMotionStyle(5)}
               transition={{ duration: 0.25, ease: 'easeOut' }}
-              style={{ zIndex: hoveredCard === 5 ? 25 : 12 }}
+              style={{
+                zIndex: hoveredCard === 5 ? 25 : 12,
+                rotateX: card5Tilt.rotateX,
+                rotateY: card5Tilt.rotateY,
+                transformStyle: 'preserve-3d',
+              }}
+              onMouseMove={card5Tilt.onMouseMove}
+              onMouseLeave={() => {
+                card5Tilt.onMouseLeave();
+                setHoveredCard(null);
+              }}
               className="relative flex items-center justify-between gap-2 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white px-6 py-6 shadow-[0_14px_28px_-10px_rgba(11,18,32,0.08)] lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-[266px] lg:pointer-events-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:pt-14 lg:shadow-none"
             >
               <RankedPagesCardBackdropSvg

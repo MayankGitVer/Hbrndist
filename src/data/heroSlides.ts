@@ -21,6 +21,8 @@ export interface HeroMicroCard {
   badgeText?: string;
   icon: MicroCardIconType;
   anchor: MicroCardAnchorSide;
+  detailMetric: string;
+  detailSummary: string;
 }
 
 export interface HeroSlide {
@@ -62,18 +64,24 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
         badgeText: '+184%',
         icon: 'funnel',
         anchor: 'left-shoulder',
+        detailMetric: '+184% inbound patient consults in 90 days',
+        detailSummary: 'Organic educational Reels & procedure-specific landing funnels.',
       },
       {
         id: 'doctor-authority',
         label: 'Authority Brand',
         icon: 'badge',
         anchor: 'upper-chest',
+        detailMetric: '3.8x higher consultation show-up rate',
+        detailSummary: 'Cohesive clinical identity built around physician credibility.',
       },
       {
         id: 'doctor-podcast',
         label: 'Podcast Feature',
         icon: 'waveform',
         anchor: 'mid-torso',
+        detailMetric: '14 national clinical podcast & press features',
+        detailSummary: 'Executive media placement reaching high-intent local patients.',
       },
     ],
   },
@@ -90,18 +98,24 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
         badgeText: '+142% Volume',
         icon: 'dental',
         anchor: 'left-shoulder',
+        detailMetric: '+142% high-case-value implant inquiries',
+        detailSummary: 'Targeted before/after education & local search capture.',
       },
       {
         id: 'dentist-brand',
         label: '3D Identity Systems',
         icon: 'badge',
         anchor: 'upper-chest',
+        detailMetric: '2.9x higher cosmetic treatment acceptance',
+        detailSummary: 'Modern digital patient experience from search to chairside.',
       },
       {
         id: 'dentist-seo',
         label: 'Google Dominance',
         icon: 'search',
         anchor: 'mid-torso',
+        detailMetric: '#1 map pack rank across 18 metro zip codes',
+        detailSummary: 'Zero ad spend required for top-of-funnel implant demand.',
       },
     ],
   },
@@ -117,18 +131,24 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
         label: 'Local Patient Flow',
         icon: 'calendar',
         anchor: 'left-shoulder',
+        detailMetric: '640+ recurring monthly bookings across 3 clinics',
+        detailSummary: 'Automated diagnostic triage feeding direct calendar slots.',
       },
       {
         id: 'physio-social',
         label: 'Video Marketing',
         icon: 'video',
         anchor: 'upper-chest',
+        detailMetric: '4.2M+ organic mobility & rehab video views',
+        detailSummary: 'Short-form clinician explainers converting active athletes.',
       },
       {
         id: 'physio-authority',
         label: 'Authority Platform',
         icon: 'star',
         anchor: 'mid-torso',
+        detailMetric: '4.9-star reputation engine & referral loop',
+        detailSummary: 'Pre-educated patients arriving ready for full care plans.',
       },
     ],
   },
@@ -144,18 +164,24 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
         label: 'Clinic Network Scale',
         icon: 'network',
         anchor: 'left-shoulder',
+        detailMetric: '12 multi-location practices unified under 1 system',
+        detailSummary: 'Standardized clinical branding & scalable local SEO playbooks.',
       },
       {
         id: 'csuite-advisory',
         label: 'Thought Leadership',
         icon: 'podium',
         anchor: 'upper-chest',
+        detailMetric: 'Keynote & peer-reviewed medical media footprint',
+        detailSummary: 'Positioning medical directors as regional category authorities.',
       },
       {
         id: 'csuite-roi',
         label: 'Patient Lifetime ROI',
         icon: 'chart',
         anchor: 'mid-torso',
+        detailMetric: '+312% average attributed organic pipeline return',
+        detailSummary: 'Compounding equity vs. rising paid acquisition costs.',
       },
     ],
   },

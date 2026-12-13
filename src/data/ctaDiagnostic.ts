@@ -98,6 +98,48 @@ export function getDiagnosticSpecialty(
   );
 }
 
+export const MIN_MONTHLY_CONSULTS = 15;
+export const MAX_MONTHLY_CONSULTS = 120;
+export const DEFAULT_MONTHLY_CONSULTS = 35;
+
+export interface DiagnosticProjectionResult {
+  monthlyConsults: number;
+  adjustedLiftPercent: number;
+  adjustedArcPathLength: number;
+  addedMonthlyConsults: number;
+  projectedMonthlyConsults: number;
+}
+
+export function calculateProjectedDiagnosticMetrics(
+  specialty: DiagnosticSpecialtyOption,
+  monthlyConsults: number
+): DiagnosticProjectionResult {
+  const safeConsults = Number.isFinite(monthlyConsults)
+    ? Math.min(MAX_MONTHLY_CONSULTS, Math.max(MIN_MONTHLY_CONSULTS, Math.round(monthlyConsults)))
+    : DEFAULT_MONTHLY_CONSULTS;
+
+  const deltaFromBaseline = safeConsults - DEFAULT_MONTHLY_CONSULTS;
+  const scaleOffset = Math.round(deltaFromBaseline * 0.32);
+  const adjustedLiftPercent = Math.max(180, specialty.liftPercent + scaleOffset);
+
+  const arcDelta = deltaFromBaseline * 0.0011;
+  const adjustedArcPathLength = Number(
+    Math.min(0.92, Math.max(0.54, specialty.arcPathLength + arcDelta)).toFixed(3)
+  );
+
+  const addedMonthlyConsults = Math.round(
+    safeConsults * (adjustedLiftPercent / 100)
+  );
+
+  return {
+    monthlyConsults: safeConsults,
+    adjustedLiftPercent,
+    adjustedArcPathLength,
+    addedMonthlyConsults,
+    projectedMonthlyConsults: safeConsults + addedMonthlyConsults,
+  };
+}
+
 export function validateStrategyCallBooking(
   values: StrategyCallBookingInput
 ): StrategyCallBookingValidation {

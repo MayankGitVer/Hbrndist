@@ -34,6 +34,7 @@ import {
   formatCountUpValue,
   type EngineStageId,
 } from '@/src/data/connectedEngine';
+import { SNAPPY_SPRING, useCardPointerTilt } from '@/src/utils/motionHooks';
 
 const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -782,14 +783,27 @@ function AwardMedalEmblem({
 export function ConnectedEngineSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const isInView = useInView(sectionRef, { once: true, amount: 0.25 });
+  const isInView = useInView(sectionRef, { once: true, amount: 'some' });
 
   const [hoveredStage, setHoveredStage] = useState<EngineStageId | null>(null);
   const [isDeckHovered, setIsDeckHovered] = useState(false);
   const [isBroadcastHovered, setIsBroadcastHovered] = useState(false);
   const [isBroadcastPlaying, setIsBroadcastPlaying] = useState(false);
+  const [broadcastElapsedSec, setBroadcastElapsedSec] = useState(0);
   const [isAwardHovered, setIsAwardHovered] = useState(false);
   const [isTrustCardHovered, setIsTrustCardHovered] = useState(false);
+
+  const module1Tilt = useCardPointerTilt<HTMLElement>(1.35);
+  const module2Tilt = useCardPointerTilt<HTMLElement>(1.35);
+  const module3Tilt = useCardPointerTilt<HTMLElement>(1.35);
+
+  useEffect(() => {
+    if (!isBroadcastPlaying) return;
+    const intervalId = window.setInterval(() => {
+      setBroadcastElapsedSec((prev) => (prev + 1) % 31);
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [isBroadcastPlaying]);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -941,7 +955,7 @@ export function ConnectedEngineSection() {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
+          viewport={{ once: true, amount: 'some' }}
           transition={{ duration: 0.65, ease: ENTRANCE_EASE }}
           className="mb-8 lg:mb-10 max-w-2xl"
         >
@@ -957,7 +971,7 @@ export function ConnectedEngineSection() {
         <motion.div
           initial={prefersReducedMotion ? false : 'hidden'}
           whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
+          viewport={{ once: true, amount: 'some' }}
           variants={{
             hidden: {},
             visible: {
@@ -966,6 +980,7 @@ export function ConnectedEngineSection() {
               },
             },
           }}
+          style={{ perspective: 1100 }}
           className="relative grid grid-cols-1 gap-6 lg:h-[520px] lg:grid-cols-12 lg:gap-4"
         >
           {/* FULL-WIDTH OVERLAY SVG FOR THE TWO CONNECTORS (z-20 pointer-events-none) */}
@@ -1158,6 +1173,7 @@ export function ConnectedEngineSection() {
 
           {/* ==================== MODULE 01: ATTENTION ==================== */}
           <motion.article
+            ref={module1Tilt.ref}
             variants={{
               hidden: { opacity: 0, y: 24, scale: 0.98 },
               visible: {
@@ -1168,9 +1184,20 @@ export function ConnectedEngineSection() {
               },
             }}
             animate={getModuleAnimation(1)}
+            style={{
+              rotateX: module1Tilt.rotateX,
+              rotateY: module1Tilt.rotateY,
+              transformStyle: 'preserve-3d',
+            }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
+            onMouseMove={module1Tilt.onMouseMove}
             onMouseEnter={() => setHoveredStage(1)}
-            onMouseLeave={() => setHoveredStage(null)}
+            onMouseLeave={() => {
+              module1Tilt.onMouseLeave();
+              setHoveredStage(null);
+            }}
+            onFocus={() => setHoveredStage(1)}
+            onBlur={() => setHoveredStage(null)}
             className="relative flex flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#4F8DFD] p-6 lg:col-span-4 lg:h-[520px] lg:overflow-visible lg:rounded-none lg:bg-transparent lg:bg-none"
           >
             <Module01BackdropSvg />
@@ -1476,6 +1503,7 @@ export function ConnectedEngineSection() {
 
           {/* ==================== MODULE 02: AUTHORITY ==================== */}
           <motion.article
+            ref={module2Tilt.ref}
             variants={{
               hidden: { opacity: 0, y: 24, scale: 0.98 },
               visible: {
@@ -1486,9 +1514,20 @@ export function ConnectedEngineSection() {
               },
             }}
             animate={getModuleAnimation(2)}
+            style={{
+              rotateX: module2Tilt.rotateX,
+              rotateY: module2Tilt.rotateY,
+              transformStyle: 'preserve-3d',
+            }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
+            onMouseMove={module2Tilt.onMouseMove}
             onMouseEnter={() => setHoveredStage(2)}
-            onMouseLeave={() => setHoveredStage(null)}
+            onMouseLeave={() => {
+              module2Tilt.onMouseLeave();
+              setHoveredStage(null);
+            }}
+            onFocus={() => setHoveredStage(2)}
+            onBlur={() => setHoveredStage(null)}
             className="relative flex flex-col justify-between overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-6 shadow-[0_16px_32px_-12px_rgba(11,18,32,0.08)] lg:col-span-4 lg:h-[520px] lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none"
           >
             <Module02BackdropSvg />
@@ -1715,6 +1754,7 @@ export function ConnectedEngineSection() {
 
           {/* ==================== MODULE 03: PRESTIGE ==================== */}
           <motion.article
+            ref={module3Tilt.ref}
             variants={{
               hidden: { opacity: 0, y: 24, scale: 0.98 },
               visible: {
@@ -1725,9 +1765,20 @@ export function ConnectedEngineSection() {
               },
             }}
             animate={getModuleAnimation(3)}
+            style={{
+              rotateX: module3Tilt.rotateX,
+              rotateY: module3Tilt.rotateY,
+              transformStyle: 'preserve-3d',
+            }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
+            onMouseMove={module3Tilt.onMouseMove}
             onMouseEnter={() => setHoveredStage(3)}
-            onMouseLeave={() => setHoveredStage(null)}
+            onMouseLeave={() => {
+              module3Tilt.onMouseLeave();
+              setHoveredStage(null);
+            }}
+            onFocus={() => setHoveredStage(3)}
+            onBlur={() => setHoveredStage(null)}
             className="relative flex flex-col justify-between overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#4F8DFD] p-6 lg:col-span-4 lg:h-[520px] lg:overflow-visible lg:rounded-none lg:bg-transparent lg:bg-none"
           >
             <Module03BackdropSvg />
@@ -1840,8 +1891,15 @@ export function ConnectedEngineSection() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold tracking-tight text-[#0B1220] truncate">
-                    Podcast Features
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold tracking-tight text-[#0B1220] truncate">
+                      Podcast Features
+                    </div>
+                    {isBroadcastPlaying ? (
+                      <span className="font-mono text-[10px] font-semibold text-[#2563EB] tabular-nums shrink-0">
+                        00:{String(broadcastElapsedSec).padStart(2, '0')} / 00:30
+                      </span>
+                    ) : null}
                   </div>
                   <div className="text-[10.5px] font-medium text-slate-500">
                     {isBroadcastPlaying ? 'Preview Playing' : 'Executive Video Broadcast'}
@@ -1856,6 +1914,8 @@ export function ConnectedEngineSection() {
                         const activeSpeech =
                           (isBroadcastHovered || isBroadcastPlaying || hoveredStage === 3) &&
                           !prefersReducedMotion;
+                        const progressBarThreshold =
+                          isBroadcastPlaying && (idx / PODCAST_WAVEFORM_BARS.length) * 30 <= broadcastElapsedSec;
                         return (
                           <motion.span
                             key={idx}
@@ -1883,14 +1943,29 @@ export function ConnectedEngineSection() {
                             }
                             style={{ height: '22px', originY: 0.5 }}
                             className={`relative z-10 w-[1.8px] rounded-full transition-colors ${
-                              idx > 20 && !isBroadcastPlaying
-                                ? 'bg-[#2563EB]/35'
-                                : 'bg-[#2563EB]'
+                              isBroadcastPlaying
+                                ? progressBarThreshold
+                                  ? 'bg-[#2563EB]'
+                                  : 'bg-[#2563EB]/35'
+                                : idx > 20
+                                  ? 'bg-[#2563EB]/35'
+                                  : 'bg-[#2563EB]'
                             }`}
                           />
                         );
                       })}
                     </div>
+                  </div>
+                  {/* Live GPU Progress Sweep Bar */}
+                  <div className="mt-1.5 h-[2px] w-full overflow-hidden rounded-full bg-slate-100">
+                    <motion.div
+                      animate={{
+                        scaleX: isBroadcastPlaying ? Math.max(0.06, broadcastElapsedSec / 30) : 0,
+                      }}
+                      transition={SNAPPY_SPRING}
+                      style={{ transformOrigin: '0% 50%' }}
+                      className="h-full w-full bg-[#2563EB]"
+                    />
                   </div>
                 </div>
               </button>

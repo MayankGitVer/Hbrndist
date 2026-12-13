@@ -21,13 +21,18 @@ import {
   CTA_DIAGNOSTIC_COPY,
   CTA_HERO_COPY,
   DEFAULT_DIAGNOSTIC_SPECIALTY_ID,
+  DEFAULT_MONTHLY_CONSULTS,
   DIAGNOSTIC_SPECIALTIES,
+  MAX_MONTHLY_CONSULTS,
+  MIN_MONTHLY_CONSULTS,
+  calculateProjectedDiagnosticMetrics,
   getDiagnosticSpecialty,
   validateStrategyCallBooking,
   type DiagnosticSpecialtyIconId,
   type DiagnosticSpecialtyId,
   type StrategyCallBookingInput,
 } from '@/src/data/ctaDiagnostic';
+import { LUXURY_EASE, useMagneticPull } from '@/src/utils/motionHooks';
 
 const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -69,7 +74,7 @@ function AnimatedLiftNumber({
     }
 
     let frameId = 0;
-    const durationMs = 480;
+    const durationMs = 220;
     const startTime = performance.now();
 
     const tick = (now: number) => {
@@ -305,14 +310,18 @@ function DiagnosticCardBackdropSvg() {
 export function CtaPuzzleSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const isInView = useInView(sectionRef, { once: true, amount: 0.25 });
+  const isInView = useInView(sectionRef, { once: true, amount: 'some' });
+  const ctaMagnetic = useMagneticPull<HTMLButtonElement>(6);
 
   const [selectedId, setSelectedId] = useState<DiagnosticSpecialtyId>(
     DEFAULT_DIAGNOSTIC_SPECIALTY_ID
   );
+  const [monthlyConsults, setMonthlyConsults] = useState<number>(
+    DEFAULT_MONTHLY_CONSULTS
+  );
   const [ctaHovered, setCtaHovered] = useState(false);
 
-  // Interactive Strategy Call Booking Modal state
+  // Interactive Strategy Call Slide-Over Drawer state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [bookingValues, setBookingValues] = useState<StrategyCallBookingInput>({
     specialty: getDiagnosticSpecialty(DEFAULT_DIAGNOSTIC_SPECIALTY_ID).label,
@@ -327,6 +336,10 @@ export function CtaPuzzleSection() {
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
 
   const selectedSpecialty = getDiagnosticSpecialty(selectedId);
+  const projection = calculateProjectedDiagnosticMetrics(
+    selectedSpecialty,
+    monthlyConsults
+  );
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -465,7 +478,7 @@ export function CtaPuzzleSection() {
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, x: -22 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={PUZZLE_SPRING}
             className="relative flex flex-col justify-center rounded-[28px] bg-gradient-to-br from-[#2563EB] via-[#3B82F6] to-[#4F8DFD] p-8 shadow-[0_22px_45px_-14px_rgba(37,99,235,0.36)] md:p-12 lg:col-span-7 lg:rounded-none lg:bg-transparent lg:bg-none lg:p-14 lg:pr-20 lg:shadow-none"
           >
@@ -488,12 +501,18 @@ export function CtaPuzzleSection() {
                 {CTA_HERO_COPY.subline}
               </p>
 
-              {/* 4. Primary CTA Button */}
+              {/* 4. Primary Magnetic CTA Button */}
               <motion.button
+                ref={ctaMagnetic.ref}
                 type="button"
+                style={{ x: ctaMagnetic.x, y: ctaMagnetic.y }}
                 onClick={handleOpenBookingModal}
+                onMouseMove={ctaMagnetic.onMouseMove}
                 onMouseEnter={() => setCtaHovered(true)}
-                onMouseLeave={() => setCtaHovered(false)}
+                onMouseLeave={() => {
+                  ctaMagnetic.onMouseLeave();
+                  setCtaHovered(false);
+                }}
                 whileHover={
                   prefersReducedMotion ? undefined : { y: -2, scale: 1.02 }
                 }
@@ -530,7 +549,7 @@ export function CtaPuzzleSection() {
           <motion.div
             initial={prefersReducedMotion ? false : { opacity: 0, x: 22 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
+            viewport={{ once: true, amount: 'some' }}
             transition={PUZZLE_SPRING}
             className="relative z-10 flex flex-col justify-between rounded-[28px] border border-[#E2E8F0] bg-white p-8 shadow-[0_20px_44px_-14px_rgba(11,18,32,0.08)] md:p-10 lg:col-span-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none"
           >
@@ -538,7 +557,7 @@ export function CtaPuzzleSection() {
 
             <div className="relative z-10 flex h-full flex-col justify-between">
               {/* 1. Diagnostic Header */}
-              <div className="mb-6 flex items-center gap-3.5">
+              <div className="mb-3.5 flex items-center gap-3">
                 <EcgPulseHeaderIcon />
                 <div>
                   <h3 className="text-lg font-extrabold leading-tight text-[#0B1220] md:text-xl">
@@ -554,7 +573,7 @@ export function CtaPuzzleSection() {
               <div
                 role="radiogroup"
                 aria-label="Select medical specialty for organic growth projection"
-                className="my-auto flex flex-col gap-2.5"
+                className="flex flex-col gap-2"
               >
                 {DIAGNOSTIC_SPECIALTIES.map((specialty) => {
                   const isActive = specialty.id === selectedId;
@@ -565,7 +584,7 @@ export function CtaPuzzleSection() {
                       role="radio"
                       aria-checked={isActive}
                       onClick={() => setSelectedId(specialty.id)}
-                      className={`relative flex cursor-pointer items-center gap-3 rounded-[12px] border px-4 py-3.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
+                      className={`relative flex cursor-pointer items-center gap-3 rounded-[12px] border px-4 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
                         isActive
                           ? 'border-[#2563EB] text-white shadow-sm'
                           : 'border-slate-200 bg-[#F8FAFC] text-[#0B1220] hover:bg-slate-100'
@@ -593,12 +612,48 @@ export function CtaPuzzleSection() {
                 })}
               </div>
 
+              {/* 2b. Interactive Monthly Consult Volume Slider */}
+              <div className="mt-3 rounded-xl border border-slate-200/90 bg-[#F8FAFC] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <label
+                    htmlFor="diagnostic-consults-slider"
+                    className="font-semibold text-[#0B1220]"
+                  >
+                    Monthly Consults
+                  </label>
+                  <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                    <span className="font-bold text-[#0B1220]">
+                      {projection.monthlyConsults}/mo
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="font-bold text-[#2563EB]">
+                      +{projection.addedMonthlyConsults} projected
+                    </span>
+                  </div>
+                </div>
+                <input
+                  id="diagnostic-consults-slider"
+                  type="range"
+                  min={MIN_MONTHLY_CONSULTS}
+                  max={MAX_MONTHLY_CONSULTS}
+                  step={5}
+                  value={monthlyConsults}
+                  onChange={(event) =>
+                    setMonthlyConsults(Number(event.target.value))
+                  }
+                  aria-label="Current monthly patient consults"
+                  className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-[#2563EB]"
+                />
+              </div>
+
               {/* 3. Live Projected Trajectory Arc Gauge */}
-              <div className="flex flex-col items-center justify-center pt-5 pb-3">
-                <div className="relative flex w-[210px] flex-col items-center">
+              <div className="flex flex-col items-center justify-center pt-3 pb-2">
+                <div className="relative flex w-[200px] flex-col items-center">
                   <svg
                     viewBox="0 0 220 145"
-                    className="h-auto w-[210px] overflow-visible"
+                    className="h-auto w-[200px] overflow-visible"
                     aria-hidden="true"
                   >
                     <defs>
@@ -661,15 +716,15 @@ export function CtaPuzzleSection() {
                       filter="url(#ctaGaugeGlow)"
                       initial={
                         prefersReducedMotion
-                          ? { pathLength: selectedSpecialty.arcPathLength }
+                          ? { pathLength: projection.adjustedArcPathLength }
                           : { pathLength: 0 }
                       }
                       animate={{
                         pathLength: isInView
-                          ? selectedSpecialty.arcPathLength
+                          ? projection.adjustedArcPathLength
                           : 0,
                       }}
-                      transition={{ duration: 0.7, ease: ENTRANCE_EASE }}
+                      transition={{ duration: 0.6, ease: ENTRANCE_EASE }}
                     />
 
                     {/* Miniature Cobalt-to-Cyan Upward Sparkline Wave with Arrowhead */}
@@ -701,10 +756,10 @@ export function CtaPuzzleSection() {
                   </svg>
 
                   {/* Centered KPI Readout inside the arc */}
-                  <div className="pointer-events-none absolute inset-x-0 top-[30px] flex flex-col items-center text-center">
-                    <div className="text-[31px] font-extrabold leading-none tracking-tight text-[#0B1220]">
+                  <div className="pointer-events-none absolute inset-x-0 top-[28px] flex flex-col items-center text-center">
+                    <div className="text-[30px] font-extrabold leading-none tracking-tight text-[#0B1220]">
                       <AnimatedLiftNumber
-                        target={selectedSpecialty.liftPercent}
+                        target={projection.adjustedLiftPercent}
                         isInView={isInView}
                         prefersReducedMotion={prefersReducedMotion}
                       />
@@ -719,6 +774,20 @@ export function CtaPuzzleSection() {
                     {CTA_DIAGNOSTIC_COPY.gaugeCaption}
                   </div>
                 </div>
+
+                {/* Live Specialty Blueprint Focus Readout */}
+                <AnimatePresence mode="wait">
+                  <motion.p
+                    key={selectedSpecialty.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.2, ease: LUXURY_EASE }}
+                    className="mt-1.5 max-w-[300px] text-center text-[11px] font-medium leading-snug text-slate-500"
+                  >
+                    {selectedSpecialty.blueprintFocus}
+                  </motion.p>
+                </AnimatePresence>
               </div>
 
               {/* 4. Scarcity & Availability Status Pill */}
@@ -748,7 +817,7 @@ export function CtaPuzzleSection() {
         </div>
       </div>
 
-      {/* Interactive Strategy Call Booking Modal */}
+      {/* Interactive Strategy Call Slide-Over Audit Drawer */}
       <AnimatePresence>
         {isModalOpen && (
           <motion.div
@@ -756,19 +825,19 @@ export function CtaPuzzleSection() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1220]/55 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex justify-end bg-[#0B1220]/50 backdrop-blur-sm"
             onClick={() => setIsModalOpen(false)}
           >
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="cta-booking-modal-title"
-              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
-              transition={MICRO_SPRING}
+              initial={prefersReducedMotion ? false : { x: '100%' }}
+              animate={{ x: 0 }}
+              exit={prefersReducedMotion ? undefined : { x: '100%' }}
+              transition={PUZZLE_SPRING}
               onClick={(event) => event.stopPropagation()}
-              className="relative w-full max-w-lg rounded-[28px] border border-slate-200 bg-white p-6 shadow-2xl md:p-8"
+              className="relative flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-2xl md:p-8"
             >
               <button
                 type="button"
@@ -780,7 +849,7 @@ export function CtaPuzzleSection() {
               </button>
 
               {bookingConfirmed ? (
-                <div className="space-y-5 py-2">
+                <div className="my-auto space-y-5 py-2">
                   <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
                     <Check className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
                   </div>
@@ -809,6 +878,10 @@ export function CtaPuzzleSection() {
                       <span className="font-semibold text-[#0B1220]">Session:</span>{' '}
                       30-min 1:1 Clinical Growth Review ({bookingValues.slot})
                     </div>
+                    <div className="tabular-nums">
+                      <span className="font-semibold text-[#0B1220]">Diagnostic Baseline:</span>{' '}
+                      {projection.monthlyConsults}/mo → +{projection.addedMonthlyConsults} projected (+{projection.adjustedLiftPercent}%)
+                    </div>
                     <div>
                       <span className="font-semibold text-[#0B1220]">Confirmation sent to:</span>{' '}
                       {bookingValues.email}
@@ -826,20 +899,41 @@ export function CtaPuzzleSection() {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitBooking} noValidate className="space-y-4">
+                <form onSubmit={handleSubmitBooking} noValidate className="my-auto space-y-4">
                   <div className="pr-8">
-                    <div className="text-xs font-bold tracking-wider text-[#2563EB] uppercase">
-                      {selectedSpecialty.label} · +{selectedSpecialty.liftPercent}% Avg. Lift
+                    <div className="font-mono text-xs font-bold tracking-wider text-[#2563EB] uppercase tabular-nums">
+                      {selectedSpecialty.label} · +{projection.adjustedLiftPercent}% Lift · +{projection.addedMonthlyConsults}/mo
                     </div>
                     <h3
                       id="cta-booking-modal-title"
-                      className="mt-1 text-2xl font-extrabold tracking-tight text-[#0B1220]"
+                      className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0B1220]"
                     >
                       Book Your 1:1 Strategy Call
                     </h3>
                     <p className="mt-1 text-xs text-slate-500">
                       {selectedSpecialty.blueprintFocus}
                     </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 text-center">
+                    <div>
+                      <div className="font-mono text-sm font-extrabold text-[#0B1220] tabular-nums">
+                        {projection.monthlyConsults}/mo
+                      </div>
+                      <div className="text-[10px] text-slate-500">Current</div>
+                    </div>
+                    <div className="border-x border-slate-200">
+                      <div className="font-mono text-sm font-extrabold text-[#2563EB] tabular-nums">
+                        +{projection.addedMonthlyConsults}
+                      </div>
+                      <div className="text-[10px] text-slate-500">Added/mo</div>
+                    </div>
+                    <div>
+                      <div className="font-mono text-sm font-extrabold text-[#0B1220] tabular-nums">
+                        +{projection.adjustedLiftPercent}%
+                      </div>
+                      <div className="text-[10px] text-slate-500">Est. Lift</div>
+                    </div>
                   </div>
 
                   <div>

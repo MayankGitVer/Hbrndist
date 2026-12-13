@@ -15,8 +15,7 @@ import {
   getAdjacentClinicianIndex,
   type ClinicianMetricIconId,
 } from '@/src/data/trustedClinicians';
-
-const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
+import { LUXURY_EASE, SNAPPY_SPRING } from '@/src/utils/motionHooks';
 
 const METRIC_SPRING = {
   type: 'spring',
@@ -26,12 +25,41 @@ const METRIC_SPRING = {
 
 const AUTO_ADVANCE_MS = 6500;
 
+const STAGE_SLIDE_VARIANTS = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction * 28,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.32, ease: LUXURY_EASE },
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: -direction * 20,
+    transition: { duration: 0.2, ease: LUXURY_EASE },
+  }),
+};
+
 function MetricBadgeIcon({ icon }: { icon: ClinicianMetricIconId }) {
   if (icon === 'calendar-check') {
-    return <CalendarCheck className="h-5 w-5 text-[#2563EB]" strokeWidth={2.1} aria-hidden="true" />;
+    return (
+      <CalendarCheck
+        className="h-5 w-5 text-[#2563EB]"
+        strokeWidth={2.1}
+        aria-hidden="true"
+      />
+    );
   }
   if (icon === 'user-plus') {
-    return <UserPlus className="h-5 w-5 text-[#2563EB]" strokeWidth={2.1} aria-hidden="true" />;
+    return (
+      <UserPlus
+        className="h-5 w-5 text-[#2563EB]"
+        strokeWidth={2.1}
+        aria-hidden="true"
+      />
+    );
   }
   return (
     <svg
@@ -80,22 +108,42 @@ function ClinicianPetalBackdropSvg() {
       className="h-full w-full overflow-visible"
     >
       <defs>
-        <linearGradient id="hb-s5-petal-deep" x1="80" y1="70" x2="360" y2="440" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="hb-s5-petal-deep"
+          x1="80"
+          y1="70"
+          x2="360"
+          y2="440"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#1D4ED8" />
           <stop offset="55%" stopColor="#2563EB" />
           <stop offset="100%" stopColor="#60A5FA" />
         </linearGradient>
-        <linearGradient id="hb-s5-petal-mid" x1="40" y1="120" x2="380" y2="420" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="hb-s5-petal-mid"
+          x1="40"
+          y1="120"
+          x2="380"
+          y2="420"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#2563EB" />
           <stop offset="100%" stopColor="#60A5FA" />
         </linearGradient>
-        <linearGradient id="hb-s5-petal-soft" x1="120" y1="40" x2="400" y2="380" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="hb-s5-petal-soft"
+          x1="120"
+          y1="40"
+          x2="400"
+          y2="380"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#3B82F6" />
           <stop offset="100%" stopColor="#93C5FD" />
         </linearGradient>
       </defs>
 
-      {/* Outer Soft Translucent Tilted Squircle Petal (0.18 opacity) */}
       <g transform="rotate(-14 218 258)">
         <rect
           x="52"
@@ -108,7 +156,6 @@ function ClinicianPetalBackdropSvg() {
         />
       </g>
 
-      {/* Mid Overlapping Tilted Squircle Petal (0.35 opacity) */}
       <g transform="rotate(11 224 274)">
         <rect
           x="68"
@@ -121,7 +168,6 @@ function ClinicianPetalBackdropSvg() {
         />
       </g>
 
-      {/* Primary Vivid Cobalt Squircle Petal Behind Clinician (0.85 opacity) */}
       <g transform="rotate(-3 214 306)">
         <rect
           x="74"
@@ -134,7 +180,6 @@ function ClinicianPetalBackdropSvg() {
         />
       </g>
 
-      {/* Crisp Translucent White Medical Cross (+) Accent in Upper-Right Petal */}
       <g transform="translate(306 144)">
         <rect
           x="16"
@@ -154,7 +199,6 @@ function ClinicianPetalBackdropSvg() {
         />
       </g>
 
-      {/* Subtle Bottom Translucent Accent Corner */}
       <rect
         x="38"
         y="314"
@@ -172,6 +216,7 @@ export function TrustedCliniciansSection() {
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [isHovered, setIsHovered] = useState(false);
   const [interactionTick, setInteractionTick] = useState(0);
 
@@ -185,12 +230,17 @@ export function TrustedCliniciansSection() {
     prefersReducedMotion ? [0, 0] : [-12, 12]
   );
 
-  const handleSelectSlide = useCallback((nextIndex: number) => {
-    setActiveIndex(nextIndex);
-    setInteractionTick((tick) => tick + 1);
-  }, []);
+  const handleSelectSlide = useCallback(
+    (nextIndex: number) => {
+      setDirection(nextIndex >= activeIndex ? 1 : -1);
+      setActiveIndex(nextIndex);
+      setInteractionTick((tick) => tick + 1);
+    },
+    [activeIndex]
+  );
 
   const handleStep = useCallback((delta: number) => {
+    setDirection(delta >= 0 ? 1 : -1);
     setActiveIndex((prev) => getAdjacentClinicianIndex(prev, delta));
     setInteractionTick((tick) => tick + 1);
   }, []);
@@ -199,6 +249,7 @@ export function TrustedCliniciansSection() {
   useEffect(() => {
     if (isHovered || prefersReducedMotion) return;
     const intervalId = window.setInterval(() => {
+      setDirection(1);
       setActiveIndex((prev) => getAdjacentClinicianIndex(prev, 1));
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(intervalId);
@@ -235,7 +286,7 @@ export function TrustedCliniciansSection() {
       }}
       className="relative overflow-hidden bg-[#FFFFFF]"
     >
-      {/* Ambient Background Layer: Translucent Cobalt squircles + faint curved outlines (ZERO gridlines) */}
+      {/* Ambient Background Layer */}
       <motion.div
         aria-hidden="true"
         style={{ y: bgParallaxY }}
@@ -255,8 +306,6 @@ export function TrustedCliniciansSection() {
             </radialGradient>
           </defs>
           <rect x="0" y="0" width="1440" height="780" fill="url(#hb-s5-bg-aura)" />
-
-          {/* Subtle overlapping rounded squares */}
           <rect
             x="48"
             y="148"
@@ -317,11 +366,10 @@ export function TrustedCliniciansSection() {
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.65, ease: ENTRANCE_EASE }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.65, ease: LUXURY_EASE }}
           className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end"
         >
-          {/* Top-Left Title Block */}
           <div className="max-w-2xl">
             <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.025em] text-[#0B1220] md:text-4xl">
               {TRUSTED_CLINICIANS_HEADER.headline}
@@ -331,22 +379,28 @@ export function TrustedCliniciansSection() {
             </p>
           </div>
 
-          {/* Top-Right Carousel Controls */}
           <div
             className="flex items-center gap-3 self-start md:self-auto"
             role="group"
             aria-label="Clinician spotlight carousel controls"
           >
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+              transition={SNAPPY_SPRING}
               onClick={() => handleStep(-1)}
               aria-label="Previous clinician"
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:border-[#2563EB] hover:text-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </motion.button>
 
-            <div className="flex items-center gap-2" role="tablist" aria-label="Select clinician testimonial">
+            <div
+              className="flex items-center gap-2"
+              role="tablist"
+              aria-label="Select clinician testimonial"
+            >
               {TRUSTED_CLINICIANS_PROFILES.map((profile, idx) => {
                 const isActive = idx === activeIndex;
                 return (
@@ -357,28 +411,50 @@ export function TrustedCliniciansSection() {
                     aria-selected={isActive}
                     aria-label={`View spotlight for ${profile.name}`}
                     onClick={() => handleSelectSlide(idx)}
-                    className={`h-2 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
+                    className={`relative h-2 cursor-pointer overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] ${
                       isActive
-                        ? 'w-8 bg-[#2563EB]'
+                        ? 'w-9 bg-slate-200'
                         : 'w-4 bg-slate-200 hover:bg-slate-300'
                     }`}
-                  />
+                  >
+                    {isActive ? (
+                      prefersReducedMotion || isHovered ? (
+                        <span className="absolute inset-0 rounded-full bg-[#2563EB]" />
+                      ) : (
+                        <motion.span
+                          key={`pill-${activeIndex}-${interactionTick}`}
+                          aria-hidden="true"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{
+                            duration: AUTO_ADVANCE_MS / 1000,
+                            ease: 'linear',
+                          }}
+                          style={{ transformOrigin: '0% 50%' }}
+                          className="absolute inset-0 rounded-full bg-[#2563EB]"
+                        />
+                      )
+                    ) : null}
+                  </button>
                 );
               })}
             </div>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={prefersReducedMotion ? undefined : { scale: 1.08 }}
+              whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
+              transition={SNAPPY_SPRING}
               onClick={() => handleStep(1)}
               aria-label="Next clinician"
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition-colors hover:border-[#2563EB] hover:text-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </motion.button>
           </div>
         </motion.div>
 
-        {/* Single-Spotlight 3-Zone Carousel Stage */}
+        {/* Single-Spotlight 3-Zone Directional Carousel Stage */}
         <motion.div
           drag={prefersReducedMotion ? false : 'x'}
           dragConstraints={{ left: 0, right: 0 }}
@@ -386,13 +462,14 @@ export function TrustedCliniciansSection() {
           onDragEnd={handleDragEnd}
           className="flex flex-1 flex-col justify-end"
         >
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" custom={direction}>
             <motion.div
               key={activeProfile.id}
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.22 }}
+              custom={direction}
+              variants={prefersReducedMotion ? undefined : STAGE_SLIDE_VARIANTS}
+              initial={prefersReducedMotion ? false : 'enter'}
+              animate="center"
+              exit={prefersReducedMotion ? undefined : 'exit'}
               className="grid w-full flex-1 grid-cols-1 items-end gap-8 lg:grid-cols-12 lg:gap-10"
             >
               {/* ZONE 1 (LEFT): 3 Stacked Architectural Cobalt Blue Metric Squircle Cards */}
@@ -403,7 +480,7 @@ export function TrustedCliniciansSection() {
                   hidden: {},
                   visible: {
                     transition: {
-                      staggerChildren: 0.07,
+                      staggerChildren: 0.06,
                     },
                   },
                 }}
@@ -413,7 +490,7 @@ export function TrustedCliniciansSection() {
                   <motion.div
                     key={metric.id}
                     variants={{
-                      hidden: { opacity: 0, x: -16 },
+                      hidden: { opacity: 0, x: direction * -16 },
                       visible: {
                         opacity: 1,
                         x: 0,
@@ -438,13 +515,8 @@ export function TrustedCliniciansSection() {
                 ))}
               </motion.div>
 
-              {/* ZONE 2 (CENTER): Open-Canvas Quote & Clinician Identity (NO Card Container) */}
-              <motion.div
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.38, ease: ENTRANCE_EASE }}
-                className="flex flex-col justify-center py-4 lg:col-span-4 lg:self-center lg:pb-12"
-              >
+              {/* ZONE 2 (CENTER): Open-Canvas Quote & Clinician Identity */}
+              <div className="flex flex-col justify-center py-4 lg:col-span-4 lg:self-center lg:pb-12">
                 <CobaltQuoteIcon />
 
                 {/* 5 Cobalt Blue Rating Stars */}
@@ -462,13 +534,13 @@ export function TrustedCliniciansSection() {
                       initial={
                         prefersReducedMotion
                           ? { scale: 1, opacity: 1 }
-                          : { scale: 0.8, opacity: 0 }
+                          : { scale: 0.78, opacity: 0 }
                       }
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{
-                        duration: 0.25,
-                        delay: prefersReducedMotion ? 0 : 0.06 + starIdx * 0.05,
-                        ease: ENTRANCE_EASE,
+                        duration: 0.24,
+                        delay: prefersReducedMotion ? 0 : 0.05 + starIdx * 0.045,
+                        ease: LUXURY_EASE,
                       }}
                       aria-hidden="true"
                     >
@@ -494,11 +566,10 @@ export function TrustedCliniciansSection() {
                     {activeProfile.role}
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* ZONE 3 (RIGHT): Clinician Portrait & Layered Vector Backdrop */}
               <div className="relative flex h-[440px] items-end justify-center self-end lg:col-span-4 lg:h-[520px]">
-                {/* Multi-Layered Cobalt Blue Vector Petals Backdrop */}
                 <motion.div
                   aria-hidden="true"
                   animate={
@@ -520,19 +591,13 @@ export function TrustedCliniciansSection() {
                   <ClinicianPetalBackdropSvg />
                 </motion.div>
 
-                {/* Foreground Studio Cutout Portrait anchored flush with bottom edge */}
-                <motion.div
-                  initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, ease: ENTRANCE_EASE }}
-                  className="relative z-10 flex h-full w-full items-end justify-center"
-                >
+                <div className="relative z-10 flex h-full w-full items-end justify-center">
                   <TransparentPortrait
                     src={activeProfile.portraitSrc}
                     alt={activeProfile.portraitAlt}
                     className="h-[96%] w-auto select-none object-contain object-bottom"
                   />
-                </motion.div>
+                </div>
               </div>
             </motion.div>
           </AnimatePresence>

@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import {
   CLINICAL_IMPACT_HEADER,
   COMMUNITY_ORBIT_NODES,
+  DEFAULT_ROI_MILESTONE_INDEX,
+  ROI_GROWTH_MILESTONES,
   SOCIAL_ORBIT_PLATFORMS,
   easeOutExpoImpact,
   formatImpactMetric,
+  getNearestRoiMilestoneIndex,
 } from './clinicalImpact.ts';
 
 test('CLINICAL_IMPACT_HEADER defines exact headline and subline copy', () => {
@@ -53,4 +56,14 @@ test('formatImpactMetric formats currency, grouped integers, and decimals accura
   );
   assert.equal(easeOutExpoImpact(0), 0);
   assert.equal(easeOutExpoImpact(1), 1);
+});
+
+test('ROI_GROWTH_MILESTONES and getNearestRoiMilestoneIndex snap cleanly across Q1–Q4', () => {
+  assert.equal(ROI_GROWTH_MILESTONES.length, 4);
+  assert.equal(ROI_GROWTH_MILESTONES[DEFAULT_ROI_MILESTONE_INDEX].roiLabel, '+312%');
+  assert.equal(getNearestRoiMilestoneIndex(50), 0);
+  assert.equal(getNearestRoiMilestoneIndex(100), 1);
+  assert.equal(getNearestRoiMilestoneIndex(138), 2);
+  assert.equal(getNearestRoiMilestoneIndex(195), 3);
+  assert.equal(getNearestRoiMilestoneIndex(Number.NaN), DEFAULT_ROI_MILESTONE_INDEX);
 });
